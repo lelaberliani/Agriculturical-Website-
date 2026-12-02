@@ -1,0 +1,962 @@
+/* =====================================================================
+   Tema Kebun Pemula — CSS biasa dengan CSS variables.
+   Ubah warna utama cukup di bagian :root.
+   ===================================================================== */
+
+:root {
+  /* Warna */
+  --green-900: #1d3b25;
+  --green-700: #2f6b3f; /* warna utama */
+  --green-600: #3b8250;
+  --green-200: #cfe6c3;
+  --green-100: #e7f2dc;
+  --green-50: #f3f7ef;
+  --soil: #8a6a4b;
+  --sun: #e9b949;
+
+  --bg: #f6f8f2;
+  --surface: #ffffff;
+  --text: #1f2a22;
+  --text-muted: #5e6b61;
+  --border: #dde5d6;
+
+  --danger: #b4432f;
+  --danger-bg: #fbece8;
+  --warning-bg: #fdf5e1;
+  --todo-bg: #eef1fb;
+  --todo: #3d4f9a;
+
+  /* Ukuran */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgb(29 59 37 / 6%), 0 4px 16px rgb(29 59 37 / 6%);
+  --page-width: 1040px;
+
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.25;
+  color: var(--green-900);
+}
+h1 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+}
+h2 {
+  font-size: 1.2rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+p {
+  margin: 0;
+}
+a {
+  color: var(--green-700);
+}
+
+/* ---------- Utilitas ---------- */
+.muted {
+  color: var(--text-muted);
+}
+.small {
+  font-size: 0.875rem;
+}
+.center {
+  text-align: center;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.narrow {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+.eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--green-600);
+}
+
+/* ---------- Kerangka halaman ---------- */
+.app-shell {
+  min-height: 100vh;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.75rem max(16px, calc((100vw - var(--page-width)) / 2));
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: var(--green-900);
+  text-decoration: none;
+}
+.topbar-nav {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+  overflow-x: auto;
+}
+.topbar-nav a {
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.topbar-nav a.active {
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 2rem 16px 4rem;
+}
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.page-header.row-between {
+  flex-direction: row;
+}
+.back-link {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* ---------- Kartu ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.empty {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 1.5rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ---------- Tombol ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--green-700);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--green-900);
+}
+.btn-secondary {
+  background: var(--green-100);
+  color: var(--green-900);
+  border-color: var(--green-200);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--green-200);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--green-50);
+  color: var(--green-900);
+}
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.875rem;
+}
+.btn-block {
+  width: 100%;
+}
+:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+/* ---------- Form ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.field-label {
+  font-weight: 600;
+  font-size: 0.925rem;
+  color: var(--green-900);
+}
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.field-error {
+  font-size: 0.8rem;
+  color: var(--danger);
+  font-weight: 500;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--text);
+  width: 100%;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 3px var(--green-100);
+}
+.field-invalid input,
+.field-invalid select {
+  border-color: var(--danger);
+}
+
+/* Pilihan berbentuk chip */
+.chip-group {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chip {
+  font: inherit;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+}
+.chip-active {
+  background: var(--green-700);
+  border-color: var(--green-700);
+  color: #fff;
+}
+
+/* Pilihan jalur tambah tanaman */
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+.choice {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--green-50);
+  cursor: pointer;
+}
+.choice:hover {
+  border-color: var(--green-600);
+  background: var(--green-100);
+}
+
+/* ---------- Halaman login/daftar ---------- */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 16px;
+  background:
+    radial-gradient(circle at 15% 20%, var(--green-100), transparent 45%),
+    radial-gradient(circle at 85% 85%, #f4ecd8, transparent 40%),
+    var(--bg);
+}
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 2rem 1.5rem;
+}
+.auth-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+.auth-switch {
+  text-align: center;
+}
+
+/* ---------- Pesan ---------- */
+.alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.925rem;
+  flex-wrap: wrap;
+}
+.alert-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.alert-warning {
+  background: var(--warning-bg);
+  color: #7a5a12;
+}
+.alert-todo {
+  background: var(--todo-bg);
+  color: var(--todo);
+}
+.ai-notice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: var(--green-50);
+  border: 1px dashed var(--green-200);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+}
+
+/* ---------- Loading ---------- */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  padding: 0.75rem 0;
+}
+.loading-full {
+  min-height: 60vh;
+  justify-content: center;
+}
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--green-100);
+  border-top-color: var(--green-700);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---------- Badge ---------- */
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-left: 0.4rem;
+  white-space: nowrap;
+}
+.badge-growing,
+.badge-mudah {
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.badge-completed {
+  background: #e3eefb;
+  color: #2d5a8a;
+}
+.badge-failed,
+.badge-sulit {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.badge-sedang {
+  background: var(--warning-bg);
+  color: #7a5a12;
+}
+
+/* ---------- Tugas ---------- */
+.task-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--border);
+}
+.task:first-child {
+  border-top: none;
+}
+.task-check {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 8px;
+  border: 2px solid var(--green-600);
+  background: #fff;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.task-done .task-check {
+  background: var(--green-700);
+  border-color: var(--green-700);
+}
+.task-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.task-title {
+  font-weight: 600;
+}
+.task-done .task-title,
+.task-skipped .task-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* ---------- Kartu tanaman ---------- */
+.plant-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.plant-card:hover {
+  border-color: var(--green-600);
+  transform: translateY(-2px);
+}
+.plant-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--green-100);
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green-600), var(--green-700));
+}
+
+/* ---------- Rekomendasi ---------- */
+.recommendation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.recommendation .btn {
+  margin-top: auto;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.facts dt {
+  color: var(--text-muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* ---------- Tambahan: utilitas ---------- */
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.full {
+  flex-basis: 100%;
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.button-row.start {
+  justify-content: flex-start;
+}
+.section-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+}
+.section-label.danger {
+  color: var(--danger);
+}
+.section-label.today {
+  color: var(--green-700);
+}
+.section-toggle {
+  align-self: flex-start;
+  padding-left: 0;
+  font-size: 1.05rem;
+  color: var(--green-900);
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover:not(:disabled) {
+  background: #8f3424;
+}
+.danger-text {
+  color: var(--danger);
+}
+.alert-info {
+  background: #eaf3f8;
+  color: #23506b;
+}
+.alert-success {
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.badge-muted {
+  background: #eef0ec;
+  color: var(--text-muted);
+}
+.badge-lg {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.75rem;
+}
+.badge-urgency-rendah {
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.badge-urgency-sedang {
+  background: var(--warning-bg);
+  color: #7a5a12;
+}
+.badge-urgency-tinggi {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+textarea {
+  resize: vertical;
+}
+
+/* ---------- Tab dan segmented control ---------- */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.tab {
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 0.6rem 1rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.tab-active {
+  color: var(--green-900);
+  border-bottom-color: var(--green-700);
+}
+.tab-count {
+  background: var(--green-100);
+  color: var(--green-900);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  padding: 0 0.45rem;
+}
+.tab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sun);
+}
+.segmented {
+  display: inline-flex;
+  background: var(--green-50);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+}
+.segmented button {
+  font: inherit;
+  font-size: 0.875rem;
+  border: none;
+  background: none;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.segmented button.active {
+  background: #fff;
+  color: var(--green-900);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Kartu tanaman & detail ---------- */
+.plant-card-title {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-width: 0;
+}
+.plant-card-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.plant-card-badges .badge:first-child {
+  margin-left: 0;
+}
+.plant-icon {
+  font-size: 1.6rem;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--green-50);
+}
+.plant-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: linear-gradient(135deg, #fff 60%, var(--green-50));
+}
+.hero-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.hero-facts dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.hero-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---------- Fase care journey ---------- */
+.phases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.phase {
+  display: flex;
+  gap: 0.9rem;
+  position: relative;
+  padding-bottom: 1.25rem;
+}
+.phase:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 34px;
+  bottom: 0;
+  width: 2px;
+  background: var(--green-200);
+}
+.phase-marker {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--green-100);
+  color: var(--green-900);
+  z-index: 1;
+}
+.phase-active .phase-marker {
+  background: var(--green-700);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--green-100);
+}
+.phase-past .phase-marker {
+  background: var(--green-600);
+  color: #fff;
+}
+.phase-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+.phase-tasks,
+.tips {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.tips {
+  list-style: none;
+  padding-left: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.freq {
+  font-size: 0.8rem;
+  background: var(--green-50);
+  border: 1px solid var(--green-200);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+/* ---------- Cek kecocokan ---------- */
+.result-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.result-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+.result-icon.ok {
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.result-icon.warn {
+  background: var(--warning-bg);
+  color: #7a5a12;
+}
+.alt-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.6rem;
+}
+
+/* ---------- Jurnal ---------- */
+.checkbox {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.checkbox input {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: var(--green-700);
+}
+.photo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+.photo-preview img,
+.journal-photo img {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+.journal-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.journal-problem {
+  border-left: 4px solid var(--danger);
+}
+.journal-note {
+  white-space: pre-wrap;
+}
+.journal-photo {
+  align-self: flex-start;
+}
+.journal-actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+.advice {
+  background: var(--green-50);
+  border: 1px solid var(--green-200);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem;
+}
+.advice-list,
+.change-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.confirm-box {
+  background: var(--warning-bg);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem;
+}
+.lesson ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* ---------- HP ---------- */
+@media (max-width: 640px) {
+  .topbar {
+    gap: 0.5rem 1rem;
+  }
+  .topbar-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .page {
+    padding-top: 1.25rem;
+  }
+}
