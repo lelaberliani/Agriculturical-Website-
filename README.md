@@ -1,6 +1,8 @@
 # 🌱 Kebun Pemula — Website Berkebun Berbantuan AI
 
 > **Catatan:** "Kebun Pemula" adalah nama sementara. Ganti di seluruh dokumen ini setelah tim menyepakati nama final.
+>
+> **Status (28 November 2026):** semua fitur MVP **dan** fitur tambahan sudah selesai di frontend dan backend. Peta file dan alur kode ada di [`docs/belajar.md`](docs/belajar.md); skenario pengujian langkah demi langkah ada di [`docs/panduan-uji.md`](docs/panduan-uji.md).
 
 Website untuk membantu orang yang ingin mulai berkebun, tetapi pengetahuannya masih terbatas. Pengguna mendapat rekomendasi tanaman yang sesuai dengan kondisi dan kepribadiannya, jadwal perawatan (care journey) yang dipersonalisasi oleh AI, serta fitur untuk mencatat dan memantau perkembangan tanamannya.
 
@@ -51,7 +53,7 @@ Karena ini proyek belajar, setiap fitur sebaiknya dikaitkan dengan skill yang in
 | Backend dan REST API | Membuat endpoint dengan Express |
 | Database relasional | Merancang tabel dan relasi (user → tanaman → tugas → jurnal) |
 | Autentikasi | Sign up, login, hashing password, token |
-| Integrasi AI | Memanggil LLM lokal, menyusun prompt, memvalidasi output JSON |
+| Integrasi AI | Memanggil Gemini API dengan API key, menyusun prompt, memvalidasi output JSON, menangani kuota |
 | Penanganan error | Retry, timeout, fallback, pesan error untuk pengguna |
 | Kolaborasi | Git, pembagian tugas, dokumentasi |
 
@@ -65,14 +67,15 @@ Karena ini proyek belajar, setiap fitur sebaiknya dikaitkan dengan skill yang in
 - **Profil berkebun:** diisi sekali saat onboarding (lokasi, jenis lahan, paparan cahaya, waktu luang, pengalaman, budget), dan bisa diedit.
 - **Tambah tanaman, jalur "sudah punya pilihan":** pengguna mengetik nama tanaman → LLM mengecek apakah tanaman dikenali dan cocok → jika kurang cocok, tampilkan alasan dan alternatif.
 - **Tambah tanaman, jalur "belum punya pilihan":** pengguna mengisi preferensi → LLM memberi 3 rekomendasi → pengguna memilih satu.
+- **Jenis tanaman:** sayur, buah, herbal, dan **tanaman hias**. Tanaman hias tidak punya masa panen, jadi care journey-nya diakhiri fase "Perawatan rutin".
 - **Care journey:** LLM membuat jadwal perawatan (fase, tugas, frekuensi, tips) → pengguna melihat pratinjau dan mengonfirmasi → disimpan sebagai daftar tugas bertanggal.
 - **Dashboard dan tracking harian:** daftar tugas hari ini, centang tugas selesai, lewati tugas, lihat progres.
 
-### Fitur tambahan (jika waktu cukup)
+### Fitur tambahan (sudah dibuat)
 
 - **Jurnal tanaman:** catatan kondisi dan foto; jika pengguna menandai ada masalah, LLM memberi saran penanganan.
 - **Evaluasi berkala:** ringkasan progres mingguan dan usulan penyesuaian jadwal dari LLM.
-- **Status dan arsip tanaman:** tandai panen atau gagal, lalu LLM membuat ringkasan pelajaran.
+- **Status dan arsip tanaman:** tandai selesai (sudah panen, atau perjalanan perawatan tanaman hias selesai) atau gagal, lalu LLM membuat ringkasan pelajaran.
 
 ---
 
@@ -80,15 +83,23 @@ Karena ini proyek belajar, setiap fitur sebaiknya dikaitkan dengan skill yang in
 
 | Lapisan | Teknologi | Alasan |
 |---|---|---|
-| Frontend | **React** (dibuat dengan **Vite**) | Library frontend paling banyak dipakai di industri; Vite membuat setup sederhana dan cepat. |
-| Routing frontend | React Router | Navigasi antarhalaman (login, dashboard, detail tanaman). |
-| Backend | **Node.js + Express** | Satu bahasa (JavaScript) untuk frontend dan backend; Express sederhana dan banyak tutorialnya. |
-| Database | **MySQL** (diakses dengan library `mysql2`) | Database relasional yang paling banyak dipakai di industri; banyak tutorialnya dan bisa dikelola lewat tool GUI seperti MySQL Workbench, phpMyAdmin (XAMPP), atau DBeaver. |
-| Autentikasi | `bcrypt` (hash password) + `jsonwebtoken` (JWT) | Pola autentikasi yang umum dipakai. |
-| AI | **Ollama** + model open-source kecil | Gratis dan berjalan di laptop sendiri; menyediakan API lokal di `http://localhost:11434`. |
-| Lainnya | `cors`, `dotenv` | Mengizinkan frontend memanggil backend; menyimpan konfigurasi di file `.env`. |
+| Frontend | **React 19** (dibuat dengan **Vite**) | Library frontend paling banyak dipakai di industri; Vite membuat setup sederhana dan cepat. |
+| Routing frontend | React Router 7 (paket `react-router`) | Navigasi antarhalaman (login, dashboard, detail tanaman). |
+| Styling | **CSS biasa** dengan CSS variables (`client/src/index.css`) | Tidak menambah materi belajar baru; warna tema cukup diubah di satu tempat. |
+| Backend | **Node.js + Express 5** | Satu bahasa (JavaScript) untuk frontend dan backend. Express 5 otomatis meneruskan error dari fungsi `async`, jadi controller tidak perlu try/catch berulang. |
+| Database | **MySQL 8** (diakses dengan library `mysql2`) | Database relasional yang paling banyak dipakai di industri. Tim memakai MySQL bawaan **Laragon**; bisa dikelola lewat HeidiSQL (tombol *Database* di Laragon). |
+| Autentikasi | `bcryptjs` (hash password) + `jsonwebtoken` (JWT) | Pola autentikasi yang umum dipakai. `bcryptjs` dipilih karena tidak butuh build tool C++ di Windows. |
+| AI | **Gemini API** (Google AI Studio), dipanggil dengan `fetch` dari backend | Jauh lebih akurat dan cepat dibanding model lokal 3B di laptop RAM 8 GB, dan punya free tier. |
+| Lainnya | `cors`, fitur bawaan Node `--env-file` dan `--watch` | Mengizinkan frontend memanggil backend; membaca `.env` dan restart otomatis tanpa paket tambahan (`dotenv`, `nodemon`). |
 
-**Model LLM yang disarankan:** model kecil sekitar 3–8 miliar parameter, misalnya `llama3.2:3b` atau `qwen2.5:3b`, atau model lain dari library Ollama. Pilih yang paling lancar di laptop anggota tim yang paling rendah spesifikasinya. Dengan RAM 8–16 GB, model kecil sudah cukup, meskipun responsnya bisa beberapa detik.
+**Model Gemini yang dipakai:**
+
+| Peran | Model | Batas free tier (per project) |
+|---|---|---|
+| Utama | `gemini-3.5-flash-lite` | 15 request/menit, 250K token/menit, **500 request/hari** |
+| Cadangan | `gemini-3.1-flash-lite` | 15 request/menit, 250K token/menit, **500 request/hari** |
+
+Model cadangan otomatis dipakai jika model utama sibuk (error 503) atau kuotanya habis (error 429). Kuota harian di-reset tengah malam waktu Pasifik, yaitu sekitar **pukul 15.00–16.00 WITA**. Setiap anggota memakai API key dari project AI Studio masing-masing, sehingga kuotanya terpisah. Angka batas bisa berubah; cek halaman *Rate Limit* di Google AI Studio.
 
 > **Penting:** website ini **tidak memakai data iklim atau API cuaca**. Lokasi diisi pengguna sebagai teks (misalnya "Gianyar, Bali, dataran rendah"), lalu LLM yang menyimpulkan kondisi iklimnya. Semua rekomendasi, pengecekan kecocokan, dan care journey dihasilkan oleh LLM di latar belakang.
 
@@ -100,8 +111,8 @@ Karena ini proyek belajar, setiap fitur sebaiknya dikaitkan dengan skill yang in
 flowchart LR
     U(["Pengguna di browser"]) --> FE["Frontend React - localhost:5173"]
     FE -->|"HTTP request JSON"| BE["Backend Express - localhost:3000"]
-    BE -->|"query SQL"| DB[("MySQL - localhost:3306, database kebun_pemula")]
-    BE -->|"POST /api/chat"| AI["Ollama LLM lokal - localhost:11434"]
+    BE -->|"query SQL"| DB[("MySQL Laragon - localhost:3306, database kebun_pemula")]
+    BE -->|"HTTPS + API key"| AI["Gemini API - generativelanguage.googleapis.com"]
     AI -->|"respons JSON"| BE
     DB --> BE
     BE -->|"respons JSON"| FE
@@ -111,48 +122,78 @@ flowchart LR
 
 | Komponen | Tugas | Yang **tidak** boleh dilakukan |
 |---|---|---|
-| **Frontend (React)** | Menampilkan halaman, mengambil input pengguna, validasi ringan, menampilkan loading dan error. | Memanggil Ollama langsung, atau menyimpan logika bisnis penting. |
-| **Backend (Express)** | Autentikasi, validasi data, akses database, menyusun prompt, memanggil LLM, memvalidasi output LLM. | Mengirim output LLM ke frontend tanpa divalidasi. |
+| **Frontend (React)** | Menampilkan halaman, mengambil input pengguna, validasi ringan, menampilkan loading dan error. | Memanggil Gemini langsung, menyimpan API key, atau menyimpan logika bisnis penting. |
+| **Backend (Express)** | Autentikasi, validasi data, akses database, menyusun prompt, memanggil Gemini, memvalidasi output LLM. | Mengirim output LLM ke frontend tanpa divalidasi. |
 | **Database (MySQL)** | Menyimpan akun, profil, tanaman, tugas, jurnal, evaluasi. | — |
-| **LLM (Ollama)** | Menghasilkan rekomendasi, cek kecocokan, care journey, saran, dan ringkasan dalam format JSON. | Menjadi sumber kebenaran data. Data yang sudah dikonfirmasi pengguna disimpan di database. |
+| **LLM (Gemini API)** | Menghasilkan rekomendasi, cek kecocokan, care journey, saran, dan ringkasan dalam format JSON. | Menjadi sumber kebenaran data. Data yang sudah dikonfirmasi pengguna disimpan di database. |
 
-**Prinsip utama:** frontend hanya bicara dengan backend. Semua pemanggilan AI lewat backend, supaya prompt, validasi, dan penanganan error ada di satu tempat.
+**Prinsip utama:** frontend hanya bicara dengan backend. Semua pemanggilan AI lewat backend, supaya prompt, validasi, penanganan error, dan **API key** ada di satu tempat. API key yang ditaruh di frontend bisa dilihat siapa pun lewat browser.
 
 ---
 
 ## 6. Struktur folder
 
-Struktur awal yang disarankan (boleh disesuaikan, tetapi perbarui bagian ini jika berubah):
+Penjelasan setiap file ada di [`docs/belajar.md`](docs/belajar.md).
 
 ```
-kebun-pemula/
+agriculture/
 ├── README.md
-├── client/                     # Frontend React (Vite)
-│   ├── src/
-│   │   ├── pages/              # Halaman: Login, Register, Onboarding, Dashboard, AddPlant, PlantDetail
-│   │   ├── components/         # Komponen yang dipakai ulang: TaskItem, PlantCard, LoadingSpinner
-│   │   ├── services/           # Fungsi pemanggil API backend (api.js)
-│   │   ├── context/            # State global, misalnya AuthContext
-│   │   ├── App.jsx             # Daftar route
-│   │   └── main.jsx
-│   └── package.json
-└── server/                     # Backend Express
-    ├── src/
-    │   ├── routes/             # Definisi endpoint: auth.js, profile.js, plants.js, tasks.js, journal.js, ai.js
-    │   ├── controllers/        # Logika tiap endpoint
-    │   ├── services/
-    │   │   └── llm/
-    │   │       ├── ollamaClient.js   # Fungsi umum pemanggil Ollama (retry, timeout)
-    │   │       ├── prompts.js        # Semua template prompt
-    │   │       └── validators.js     # Validasi bentuk JSON dari LLM
-    │   ├── middleware/         # authMiddleware.js (cek token)
-    │   ├── db/
-    │   │   ├── schema.sql      # Definisi tabel MySQL (CREATE DATABASE + CREATE TABLE)
-    │   │   ├── seed.sql        # Data contoh untuk testing (opsional)
-    │   │   └── index.js        # Connection pool MySQL dengan mysql2
-    │   └── app.js              # Entry point server
+├── docs/
+│   ├── belajar.md                # Peta file dan alur kode
+│   └── panduan-uji.md            # Skenario pengujian langkah demi langkah
+├── .gitignore  .editorconfig  .prettierrc
+├── client/                       # Frontend React (Vite)
+│   ├── index.html
+│   ├── .env.example
+│   └── src/
+│       ├── main.jsx  App.jsx     # Titik awal React dan daftar route
+│       ├── index.css             # Tema hijau (CSS variables)
+│       ├── constants.js          # Pilihan dropdown dan label
+│       ├── utils/format.js       # Format tanggal dan frekuensi berbahasa Indonesia
+│       ├── context/AuthContext.jsx
+│       ├── services/api.js       # Pemanggil backend + token + upload
+│       ├── components/
+│       │   ├── Layout, ProtectedRoute, LoadingSpinner, ErrorMessage, AiNotice, FormField
+│       │   ├── TaskItem, PlantCard, JourneyPhases
+│       │   ├── addPlant/
+│       │   │   ├── RecommendStep.jsx     # Flow 5
+│       │   │   ├── CheckPlantStep.jsx    # Flow 4
+│       │   │   └── CareJourneyStep.jsx   # Flow 6
+│       │   └── plantDetail/
+│       │       ├── TaskSchedule.jsx      # Jadwal per tanggal (Flow 7)
+│       │       ├── JournalSection.jsx    # Jurnal + foto + saran AI (Flow 7)
+│       │       ├── EvaluationSection.jsx # Evaluasi + terima/tolak usulan (Flow 8)
+│       │       └── StatusSection.jsx     # Selesai/gagal, ringkasan pelajaran, hapus (Flow 8)
+│       └── pages/
+│           ├── Login.jsx  Register.jsx  Onboarding.jsx    # Flow 2
+│           ├── Dashboard.jsx                              # Flow 7 + pengingat Flow 8
+│           ├── AddPlant.jsx                               # Flow 4–6
+│           ├── PlantDetail.jsx                            # Tab jadwal, fase, jurnal, evaluasi
+│           └── NotFound.jsx
+└── server/                       # Backend Express
     ├── .env.example
-    └── package.json
+    ├── uploads/                  # Foto jurnal (dibuat otomatis, tidak di-commit)
+    ├── scripts/
+    │   ├── test-gemini.js        # npm run test:ai
+    │   └── test-schedule.js      # npm run test:schedule
+    └── src/
+        ├── app.js  config.js
+        ├── routes/               # auth, profile, ai, plants (+ jurnal), tasks
+        ├── controllers/
+        │   ├── authController.js  profileController.js
+        │   ├── aiController.js       # 5 fitur AI
+        │   ├── plantController.js    # Simpan, detail, status, evaluasi, hapus
+        │   ├── journalController.js  # Jurnal + foto
+        │   └── taskController.js     # Tugas harian
+        ├── services/
+        │   ├── llm/                  # geminiClient, prompts, schemas, validators
+        │   ├── scheduleBuilder.js    # Fase → tugas bertanggal
+        │   ├── fallbackJourneys.js   # Care journey cadangan
+        │   ├── plantService.js       # Cek kepemilikan tanaman, statistik tugas
+        │   └── profileService.js
+        ├── middleware/           # authMiddleware, errorHandler, upload (multer)
+        ├── utils/                # response, date (WITA), constants
+        └── db/                   # schema.sql, seed.sql, index.js
 ```
 
 ---
@@ -210,7 +251,7 @@ Flow ini menggambarkan apa yang terjadi di dalam setiap kotak ungu pada flow lai
 flowchart TD
     A(["Frontend meminta fitur AI"]) --> B["Tampilkan indikator loading"]
     B --> C["Backend menyusun prompt: instruksi, data profil, data tanaman, format JSON yang diminta"]
-    C --> D["Kirim ke LLM lokal melalui Ollama"]
+    C --> D["Kirim ke Gemini API: model utama, lalu model cadangan di percobaan terakhir"]
     D --> E{"Respons diterima sebelum batas waktu?"}
     E -->|Tidak| G{"Percobaan kurang dari 3 kali?"}
     E -->|Ya| F{"JSON valid dan field lengkap?"}
@@ -327,7 +368,7 @@ flowchart TD
     F --> H{"Status tanaman?"}
     G --> H
     H -->|Masih tumbuh| I(["Lanjut tracking harian"])
-    H -->|Sudah panen| J["Tandai panen"]
+    H -->|"Sudah panen / selesai dirawat"| J["Tandai selesai"]
     H -->|Mati atau gagal| K["Tandai gagal"]
     J --> L[["LLM: buat ringkasan pelajaran dari perjalanan tanaman"]]
     K --> L
@@ -374,11 +415,12 @@ erDiagram
         int id PK
         int user_id FK
         string plant_name
+        string plant_type
         string nickname
         string planting_location
         string status
         boolean risk_acknowledged
-        text care_journey_json
+        json care_journey_json
         date start_date
         text lesson_summary
         datetime created_at
@@ -406,7 +448,7 @@ erDiagram
         int id PK
         int plant_id FK
         text summary
-        text suggested_changes_json
+        json suggested_changes_json
         boolean accepted
         datetime created_at
     }
@@ -418,143 +460,33 @@ erDiagram
 |---|---|---|
 | `garden_profiles.land_type` | `balkon`, `pekarangan`, `pot_dalam_ruangan`, `lainnya` | Pilihan dropdown di form onboarding. |
 | `garden_profiles.sunlight` | `penuh`, `sebagian`, `sedikit` | Perkiraan paparan matahari per hari. |
+| `garden_profiles.free_time` | `kurang_15_menit`, `15_30_menit`, `lebih_30_menit` | Waktu luang per hari. |
+| `garden_profiles.experience_level` | `belum_pernah`, `pernah_sedikit`, `cukup_berpengalaman` | Pengalaman berkebun. |
+| `garden_profiles.budget` | `di_bawah_50rb`, `50rb_200rb`, `di_atas_200rb` | Budget awal. |
 | `plants.planting_location` | teks bebas | Default diambil dari profil, bisa diubah per tanaman. |
-| `plants.status` | `growing`, `harvested`, `failed` | Status perjalanan tanaman. |
+| `plants.plant_type` | `sayur`, `buah`, `herbal`, `hias`, `lainnya` | Jenis tanaman. `hias` tidak punya masa panen. |
+| `plants.status` | `growing`, `completed`, `failed` | `completed` = sudah panen (sayur/buah/herbal) atau perjalanan perawatan selesai (hias). |
 | `plants.risk_acknowledged` | `true` / `false` | `true` jika pengguna tetap lanjut padahal LLM menilai kurang cocok. |
 | `plants.care_journey_json` | JSON | Salinan lengkap care journey dari LLM yang sudah dikonfirmasi pengguna. |
 | `tasks.status` | `pending`, `done`, `skipped` | Status tugas harian. |
 
-### `schema.sql` (MySQL)
+### `schema.sql` dan `seed.sql`
 
-Versi awal skema yang sesuai dengan ERD di atas. Simpan di `server/src/db/schema.sql`.
-
-```sql
-CREATE DATABASE IF NOT EXISTS kebun_pemula
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE kebun_pemula;
-
-CREATE TABLE users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100) NOT NULL,
-  email VARCHAR(255) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
-CREATE TABLE garden_profiles (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL UNIQUE,
-  location VARCHAR(255) NOT NULL,
-  land_type ENUM('balkon','pekarangan','pot_dalam_ruangan','lainnya') NOT NULL,
-  sunlight ENUM('penuh','sebagian','sedikit') NOT NULL,
-  free_time VARCHAR(50) NOT NULL,
-  experience_level VARCHAR(50) NOT NULL,
-  budget VARCHAR(50) NOT NULL,
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE plants (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL,
-  plant_name VARCHAR(100) NOT NULL,
-  nickname VARCHAR(100),
-  planting_location VARCHAR(255) NOT NULL,
-  status ENUM('growing','harvested','failed') NOT NULL DEFAULT 'growing',
-  risk_acknowledged BOOLEAN NOT NULL DEFAULT FALSE,
-  care_journey_json JSON NOT NULL,
-  start_date DATE NOT NULL,
-  lesson_summary TEXT,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE tasks (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  plant_id INT NOT NULL,
-  title VARCHAR(150) NOT NULL,
-  description TEXT,
-  phase VARCHAR(100),
-  due_date DATE NOT NULL,
-  status ENUM('pending','done','skipped') NOT NULL DEFAULT 'pending',
-  completed_at DATETIME NULL,
-  FOREIGN KEY (plant_id) REFERENCES plants(id) ON DELETE CASCADE,
-  INDEX idx_tasks_due (plant_id, due_date, status)
-) ENGINE=InnoDB;
-
-CREATE TABLE journal_entries (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  plant_id INT NOT NULL,
-  note TEXT NOT NULL,
-  photo_path VARCHAR(255),
-  has_problem BOOLEAN NOT NULL DEFAULT FALSE,
-  ai_advice TEXT,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (plant_id) REFERENCES plants(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE evaluations (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  plant_id INT NOT NULL,
-  summary TEXT NOT NULL,
-  suggested_changes_json JSON,
-  accepted BOOLEAN NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (plant_id) REFERENCES plants(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-```
+Skema lengkap ada di [`server/src/db/schema.sql`](server/src/db/schema.sql) dan aman dijalankan ulang (`CREATE TABLE IF NOT EXISTS`). Data contoh ada di [`server/src/db/seed.sql`](server/src/db/seed.sql): satu akun demo (`demo@kebunpemula.test` / `demo12345`), profil berkebun, dan dua tanaman (kangkung dan sirih gading) beserta tugas yang tanggalnya relatif dari hari ini.
 
 Catatan untuk MySQL:
 - `ON DELETE CASCADE` berarti jika satu tanaman dihapus, tugas, jurnal, dan evaluasinya ikut terhapus.
 - `BOOLEAN` di MySQL sebenarnya disimpan sebagai `TINYINT(1)`, jadi nilainya terbaca `0` atau `1` di JavaScript.
 - Kolom bertipe `JSON` otomatis divalidasi MySQL; data yang bukan JSON valid akan ditolak.
 - Charset `utf8mb4` dipakai supaya teks berbahasa Indonesia, simbol seperti "–", dan emoji tersimpan dengan benar.
+- Koneksi di [`server/src/db/index.js`](server/src/db/index.js) memakai `dateStrings: true`, sehingga kolom `DATE` terbaca sebagai teks `"2026-11-11"` dan tidak bergeser karena zona waktu.
 
-### Koneksi database dari backend
+### Aturan query
 
-```js
-// server/src/db/index.js
-import mysql from "mysql2/promise";
-
-export const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-});
-```
-
-Contoh pemakaian di controller:
-
-```js
-import { pool } from "../db/index.js";
-
-// Selalu gunakan placeholder ? untuk input pengguna (mencegah SQL injection)
-const [rows] = await pool.query(
-  "SELECT * FROM tasks WHERE plant_id = ? AND due_date <= CURDATE() AND status = 'pending'",
-  [plantId]
-);
-```
-
-Saat menyimpan tanaman beserta tugas-tugasnya (Flow 6), gunakan **transaksi** supaya data tidak tersimpan setengah jika ada error di tengah jalan:
-
-```js
-const conn = await pool.getConnection();
-try {
-  await conn.beginTransaction();
-  const [result] = await conn.query("INSERT INTO plants (...) VALUES (...)", [/* ... */]);
-  // ... INSERT ke tabel tasks dengan plant_id = result.insertId
-  await conn.commit();
-} catch (err) {
-  await conn.rollback();
-  throw err;
-} finally {
-  conn.release();
-}
-```
+- Selalu gunakan placeholder `?` untuk input pengguna (mencegah SQL injection).
+- Setiap query tanaman/tugas wajib memfilter `user_id = req.user.id`, supaya pengguna tidak bisa membuka data milik orang lain.
+- Simpan tanaman beserta tugas-tugasnya dalam satu **transaksi** (contoh lengkap ada di komentar `plantController.js`).
+- "Hari ini" dihitung di JavaScript dengan `todayString()` (zona WITA), bukan `CURDATE()`, supaya hasilnya sama di laptop siapa pun.
 
 ---
 
@@ -567,7 +499,8 @@ Semua endpoint diawali `/api`. Endpoint bertanda 🔒 membutuhkan header `Author
 | Method | Endpoint | Fungsi |
 |---|---|---|
 | POST | `/api/auth/register` | Membuat akun baru |
-| POST | `/api/auth/login` | Login, mengembalikan token JWT |
+| POST | `/api/auth/login` | Login, mengembalikan token JWT dan `user.hasProfile` |
+| GET 🔒 | `/api/auth/me` | Data pengguna dari token (dipakai saat halaman di-refresh) |
 | GET 🔒 | `/api/profile` | Mengambil profil berkebun |
 | PUT 🔒 | `/api/profile` | Membuat atau memperbarui profil berkebun |
 
@@ -578,21 +511,32 @@ Semua endpoint diawali `/api`. Endpoint bertanda 🔒 membutuhkan header `Author
 | POST 🔒 | `/api/ai/check-plant` | Mengenali nama tanaman dan cek kecocokan | Flow 4 |
 | POST 🔒 | `/api/ai/recommend` | Menghasilkan 3 rekomendasi tanaman | Flow 5 |
 | POST 🔒 | `/api/ai/care-journey` | Membuat pratinjau care journey (belum disimpan) | Flow 6 |
-| POST 🔒 | `/api/ai/advice` | Saran penanganan masalah dari jurnal | Flow 7 |
-| POST 🔒 | `/api/ai/evaluate/:plantId` | Ringkasan progres dan usulan perubahan jadwal | Flow 8 |
+| POST 🔒 | `/api/ai/advice` | Body `{ journal_id }`: buat (ulang) saran penanganan untuk jurnal bermasalah | Flow 7 |
+| POST 🔒 | `/api/ai/evaluate/:plantId` | Ringkasan progres dan usulan perubahan jadwal (disimpan, menunggu keputusan) | Flow 8 |
 
 ### Tanaman, tugas, dan jurnal
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| GET 🔒 | `/api/plants` | Daftar tanaman milik pengguna |
-| POST 🔒 | `/api/plants` | Menyimpan tanaman beserta care journey yang sudah dikonfirmasi, sekaligus membuat tugasnya |
-| GET 🔒 | `/api/plants/:id` | Detail satu tanaman |
-| PATCH 🔒 | `/api/plants/:id/status` | Mengubah status (`harvested` / `failed`) |
-| GET 🔒 | `/api/tasks/today` | Tugas hari ini dan tugas terlewat |
-| PATCH 🔒 | `/api/tasks/:id` | Mengubah status tugas (`done` / `skipped`) |
+| GET 🔒 | `/api/plants` | Daftar tanaman + progres + penanda `evaluation_due` (Flow 8) |
+| POST 🔒 | `/api/plants` | Menyimpan tanaman beserta care journey yang sudah dikonfirmasi, sekaligus membuat tugasnya (transaksi) |
+| GET 🔒 | `/api/plants/:id` | Detail tanaman + semua tugas, jurnal, dan evaluasi |
+| DELETE 🔒 | `/api/plants/:id` | Menghapus tanaman beserta tugas, jurnal, foto, dan evaluasinya |
+| PATCH 🔒 | `/api/plants/:id/status` | Mengubah status (`completed` / `failed`), menghapus tugas mendatang, dan membuat ringkasan pelajaran AI |
+| POST 🔒 | `/api/plants/:id/lesson` | Membuat ulang ringkasan pelajaran jika sebelumnya gagal |
+| POST 🔒 | `/api/plants/:id/evaluations/:evaluationId/decision` | Body `{ accept: true/false }`. Jika diterima, tugas mendatang dijadwalkan ulang |
+| GET 🔒 | `/api/tasks/today` | Semua tugas hari ini + tugas terlewat yang belum dikerjakan |
+| PATCH 🔒 | `/api/tasks/:id` | Mengubah status tugas (`done` / `skipped` / `pending` untuk membatalkan) |
 | GET 🔒 | `/api/plants/:id/journal` | Daftar jurnal satu tanaman |
-| POST 🔒 | `/api/plants/:id/journal` | Menambah entri jurnal |
+| POST 🔒 | `/api/plants/:id/journal` | Menambah entri jurnal (`multipart/form-data`: `note`, `has_problem`, `photo` opsional). Jika `has_problem`, saran AI langsung dibuat |
+| DELETE 🔒 | `/api/plants/:id/journal/:journalId` | Menghapus entri jurnal beserta fotonya |
+
+### Lain-lain
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/api/health` | Cek server, koneksi database, dan konfigurasi AI. Buka di browser untuk memastikan backend siap. |
+| GET | `/uploads/<nama-file>` | Membuka foto jurnal |
 
 ### Format respons standar
 
@@ -603,60 +547,52 @@ Supaya frontend selalu tahu cara membaca respons, semua endpoint memakai bentuk 
 { "success": true, "data": { } }
 
 // Gagal
-{ "success": false, "error": { "code": "AI_TIMEOUT", "message": "AI sedang sibuk, silakan coba lagi." } }
+{ "success": false, "error": { "code": "AI_TIMEOUT", "message": "AI terlalu lama merespons. Silakan coba lagi." } }
+
+// Gagal validasi form: "details" berisi pesan per field
+{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "...", "details": { "email": "Format email tidak valid." } } }
 ```
 
 ---
 
 ## 10. Integrasi LLM
 
-### Cara backend memanggil Ollama
+### Cara backend memanggil Gemini
 
-Backend mengirim request ke API lokal Ollama. Contoh sederhana:
+Semua pemanggilan lewat satu fungsi, `askLLM()` di [`server/src/services/llm/geminiClient.js`](server/src/services/llm/geminiClient.js). Fungsi ini mengirim request ke endpoint `generateContent` Gemini dengan:
+
+- `systemInstruction`: aturan umum (Bahasa Indonesia, nama tanaman umum, jujur soal kebutuhan cahaya, dan sebagainya),
+- `contents`: data pengguna dalam bentuk JSON terstruktur,
+- `generationConfig.responseMimeType = "application/json"` dan **`responseSchema`** (structured output), supaya Gemini dipaksa menjawab sesuai kontrak di bawah.
 
 ```js
-// server/src/services/llm/ollamaClient.js
-const OLLAMA_URL = process.env.OLLAMA_URL || "http://localhost:11434";
-const MODEL = process.env.OLLAMA_MODEL || "llama3.2:3b";
-
-export async function askLLM(systemPrompt, userPrompt) {
-  const res = await fetch(`${OLLAMA_URL}/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      stream: false,
-      format: "json", // meminta Ollama mengembalikan JSON
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-  });
-  const data = await res.json();
-  return JSON.parse(data.message.content);
-}
+// Contoh pemakaian di controller (lihat aiController.js → recommend)
+const prompt = buildRecommendPrompt({ profile, plantingLocation, preferences, rejected });
+const { data, model } = await askLLM({ ...prompt, validate: validateRecommend, temperature: 0.7 });
+return ok(res, { ...data, model });
 ```
 
-Fungsi di atas masih versi paling dasar. Versi final perlu ditambah **timeout**, **retry hingga 3 kali**, dan **validasi** sesuai Flow 3.
+Urutan percobaan (dengan `LLM_MAX_ATTEMPTS=3`): **model utama → model utama → model cadangan**. Jika model utama mengembalikan 429 (kuota habis) atau 404, percobaan berikutnya langsung pindah ke model cadangan, karena kuota tiap model dihitung terpisah.
 
 ### Aturan menulis prompt
 
-1. Semua prompt disimpan di `prompts.js`, jangan ditulis tersebar di controller.
-2. Selalu sebutkan **bentuk JSON yang diharapkan** secara eksplisit di prompt.
-3. Masukkan data pengguna (profil, lokasi tanam, preferensi) sebagai data terstruktur, bukan kalimat panjang.
+1. Semua prompt disimpan di `prompts.js`, bentuk JSON-nya di `schemas.js`, dan pengecekannya di `validators.js`. Jangan menulis prompt di controller.
+2. Selalu sebutkan **bentuk JSON yang diharapkan** lewat schema.
+3. Masukkan data pengguna (profil, lokasi tanam, preferensi) sebagai JSON terstruktur, bukan kalimat panjang.
 4. Minta jawaban dalam **Bahasa Indonesia** dan dengan bahasa yang ramah pemula.
-5. Setiap perubahan prompt yang signifikan dicatat di [Catatan keputusan desain](#14-catatan-keputusan-desain).
+5. AI hanya dipanggil saat pengguna menekan tombol, **jangan** otomatis berulang (misalnya setiap kali mengetik), karena kuota harian terbatas.
+6. Setiap perubahan prompt yang signifikan dicatat di [Catatan keputusan desain](#14-catatan-keputusan-desain).
 
 ### Kontrak JSON tiap fitur
 
-Ini "kesepakatan" antara backend dan frontend. Validator di `validators.js` mengecek bentuk ini sebelum data dikirim ke frontend.
+Ini "kesepakatan" antara backend dan frontend. Validator di `validators.js` mengecek dan merapikan bentuk ini (misalnya membuang awalan "Tanaman ") sebelum data dikirim ke frontend. Setiap respons AI juga menyertakan field `model` (nama model yang menjawab).
 
 **`/api/ai/check-plant`**
 ```json
 {
   "recognized": true,
   "normalized_name": "Cabai rawit",
+  "plant_type": "sayur",
   "suitable": false,
   "reason": "Lokasi di dalam ruangan dengan sedikit cahaya kurang ideal karena cabai butuh matahari penuh.",
   "alternatives": [
@@ -671,6 +607,7 @@ Ini "kesepakatan" antara backend dan frontend. Validator di `validators.js` meng
   "recommendations": [
     {
       "name": "Kangkung",
+      "plant_type": "sayur",
       "reason": "Cepat panen dan cocok untuk pemula dengan waktu luang sedikit.",
       "difficulty": "mudah",
       "harvest_time": "3–4 minggu",
@@ -679,49 +616,80 @@ Ini "kesepakatan" antara backend dan frontend. Validator di `validators.js` meng
   ]
 }
 ```
+`difficulty` selalu salah satu dari `mudah`, `sedang`, `sulit`. `harvest_time` berupa string kosong `""` untuk tanaman hias.
 
 **`/api/ai/care-journey`**
 ```json
 {
-  "plant_name": "Kangkung",
-  "phases": [
-    {
-      "name": "Penyemaian",
-      "duration_days": 7,
-      "tasks": [
-        { "title": "Siram media tanam", "frequency_days": 1, "description": "Jaga tanah tetap lembap, jangan sampai tergenang." }
-      ],
-      "tips": ["Letakkan di tempat teduh pada minggu pertama."]
-    }
-  ]
+  "journey": {
+    "plant_name": "Kangkung",
+    "plant_type": "sayur",
+    "is_fallback": false,
+    "phases": [
+      {
+        "name": "Penyemaian",
+        "duration_days": 7,
+        "tasks": [
+          { "title": "Siram media tanam", "frequency_days": 1, "description": "Jaga tanah tetap lembap, jangan sampai tergenang." }
+        ],
+        "tips": ["Letakkan di tempat teduh pada minggu pertama."]
+      }
+    ]
+  }
 }
 ```
 
-Backend mengubah `phases` dan `frequency_days` menjadi baris-baris di tabel `tasks` dengan `due_date` dihitung dari `start_date`.
+`frequency_days`: `1` = setiap hari, `7` = seminggu sekali, `0` = sekali saja di awal fase. Total durasi dibatasi 120 hari dan maksimal 300 tugas. Backend mengubah `phases` menjadi baris-baris di tabel `tasks` dengan [`scheduleBuilder.js`](server/src/services/scheduleBuilder.js) (coba: `npm run test:schedule`). `is_fallback: true` berarti AI gagal dan yang dipakai adalah template standar.
 
-**`/api/ai/advice`**
-```json
-{ "possible_causes": ["Penyiraman berlebihan"], "advice": ["Kurangi penyiraman menjadi 2 hari sekali."] }
-```
-
-**`/api/ai/evaluate/:plantId`**
+**`/api/ai/advice`** (disimpan di `journal_entries.ai_advice` sebagai JSON)
 ```json
 {
-  "summary": "Tanaman tumbuh baik, 9 dari 10 tugas minggu ini selesai.",
-  "suggested_changes": [
-    { "task_title": "Siram media tanam", "new_frequency_days": 2, "reason": "Daun mulai menguning, tanda terlalu basah." }
-  ]
+  "possible_causes": ["Penyiraman berlebihan"],
+  "advice": ["Kurangi penyiraman menjadi 2 hari sekali.", "Pastikan pot punya lubang drainase."],
+  "urgency": "sedang"
+}
+```
+`urgency`: `rendah`, `sedang`, atau `tinggi`.
+
+**`/api/ai/evaluate/:plantId`** (disimpan di tabel `evaluations`)
+```json
+{
+  "evaluation": {
+    "id": 3,
+    "summary": "Tanaman tumbuh baik, 9 dari 10 tugas minggu ini selesai.",
+    "suggested_changes": [
+      { "task_title": "Siram tanaman", "new_frequency_days": 2, "reason": "Daun mulai menguning, tanda terlalu basah." }
+    ],
+    "accepted": null
+  }
+}
+```
+`task_title` divalidasi harus sama persis dengan judul tugas yang masih berjalan, supaya AI tidak bisa mengarang tugas baru. Jika tidak ada usulan, `accepted` langsung `true`.
+
+**Ringkasan pelajaran** (saat status diubah, disimpan di `plants.lesson_summary` sebagai JSON)
+```json
+{
+  "summary": "Kangkung tumbuh baik dan dipanen setelah 4 minggu.",
+  "went_well": ["Penyiraman rutin hampir setiap hari"],
+  "to_improve": ["Cek hama lebih sering di fase pertumbuhan"],
+  "next_suggestion": "Coba tanam bayam di pot yang sama."
 }
 ```
 
 ### Penanganan kegagalan
 
-| Situasi | Penanganan |
-|---|---|
-| LLM tidak merespons dalam batas waktu | Coba ulang hingga 3 kali, lalu tampilkan pesan dan tombol coba lagi. |
-| Output bukan JSON valid atau field kurang | Anggap gagal, lalu coba ulang. |
-| Ollama tidak berjalan | Kembalikan error `AI_UNAVAILABLE` dengan pesan yang jelas. |
-| Care journey gagal terus | Gunakan template care journey umum (fallback) yang disimpan di kode. |
+| Situasi | Kode error | Penanganan |
+|---|---|---|
+| Server Gemini sibuk (503) | `AI_UNAVAILABLE` | Coba ulang dengan jeda 1–2 detik, percobaan terakhir memakai model cadangan. |
+| Tidak merespons dalam `LLM_TIMEOUT_MS` | `AI_TIMEOUT` | Sama seperti di atas. |
+| Output bukan JSON valid atau field kurang | `AI_INVALID_OUTPUT` | Anggap gagal, lalu coba ulang. |
+| Kuota habis (429) | `AI_QUOTA_EXCEEDED` | Pindah ke model cadangan. Jika tetap habis, tampilkan pesan untuk mencoba lagi setelah kuota di-reset. |
+| API key salah (401/403) | `AI_AUTH_FAILED` | Langsung berhenti, tidak dicoba ulang. |
+| `GEMINI_API_KEY` kosong | `AI_NOT_CONFIGURED` | Server tetap jalan; hanya fitur AI yang menolak. |
+| Tidak ada internet | `AI_UNAVAILABLE` | Pesan "cek koneksi internet". |
+| Care journey gagal terus | — | Pakai template di [`fallbackJourneys.js`](server/src/services/fallbackJourneys.js) (`is_fallback: true`), kecuali jika penyebabnya kuota atau API key. |
+| Saran jurnal gagal | — | Jurnal tetap tersimpan; tombol "Minta saran AI" muncul di entri itu. |
+| Ringkasan pelajaran gagal | — | Status tetap tersimpan; tombol "Buat ringkasan dengan AI" muncul di halaman tanaman. |
 
 ---
 
@@ -729,71 +697,76 @@ Backend mengubah `phases` dan `frequency_days` menjadi baris-baris di tabel `tas
 
 ### Prasyarat
 
-- [Node.js](https://nodejs.org/) versi LTS
-- [MySQL](https://dev.mysql.com/downloads/mysql/) 8.x, atau MySQL/MariaDB bawaan [XAMPP](https://www.apachefriends.org/)
-- Tool GUI database (opsional): MySQL Workbench, phpMyAdmin, atau DBeaver
-- [Ollama](https://ollama.com/)
-- Git
+- [Node.js](https://nodejs.org/) versi LTS (tim memakai v26)
+- MySQL 8 lewat [Laragon](https://laragon.org/) (atau MySQL Community Server / XAMPP)
+- API key Gemini dari [Google AI Studio](https://aistudio.google.com/) (setiap anggota membuat sendiri)
+- Git dan VS Code
+
+Di Windows, jika `npm` di PowerShell menampilkan error `running scripts is disabled`, jalankan sekali: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ### Langkah pertama kali
 
-```bash
-# 1. Clone repositori
-git clone <url-repo>
-cd kebun-pemula
+Jalankan dari PowerShell biasa (bukan Administrator), di folder proyek.
 
-# 2. Unduh model LLM (sekali saja)
-ollama pull llama3.2:3b
-
-# 3. Buat database dan tabel (pastikan server MySQL sudah menyala)
-mysql -u root -p < server/src/db/schema.sql
-
-# 4. Siapkan backend
+```powershell
+# 1. Nyalakan Laragon (Start All), lalu buat database, tabel, dan data contoh
 cd server
-npm install
-cp .env.example .env      # lalu sesuaikan isinya
-npm run dev               # berjalan di http://localhost:3000
+cmd /c "mysql -u root < src\db\schema.sql"
+cmd /c "mysql -u root < src\db\seed.sql"
 
-# 5. Siapkan frontend (terminal baru)
-cd client
+# 2. Siapkan backend
 npm install
-npm run dev               # berjalan di http://localhost:5173
+Copy-Item .env.example .env   # lalu isi JWT_SECRET dan GEMINI_API_KEY di file .env
+npm run test:ai               # opsional: tes koneksi Gemini (memakai 1 kuota)
+npm run dev                   # berjalan di http://localhost:3000
+
+# 3. Siapkan frontend (buka terminal baru, biarkan backend tetap berjalan)
+cd C:\Users\jayak\Projects\agriculture\client
+npm install
+npm run dev                   # buka http://localhost:5173
 ```
 
-Pastikan **server MySQL** dan **aplikasi Ollama** sedang berjalan sebelum menjalankan backend. Jika memakai XAMPP, nyalakan modul MySQL dari XAMPP Control Panel; langkah 3 juga bisa dilakukan dengan meng-import `schema.sql` lewat phpMyAdmin.
+PowerShell tidak mengenal tanda `<`, jadi perintahnya dibungkus `cmd /c`. Di Command Prompt biasa, cukup tulis `mysql -u root < src\db\schema.sql`. Jika MySQL memakai password, tambahkan `-p`. Cara lain: buka HeidiSQL dari tombol *Database* di Laragon, lalu jalankan isi file SQL-nya.
 
-### Isi `.env.example`
+Jika `npm install` di folder `server` sudah pernah dijalankan sebelum 28 November, jalankan sekali lagi karena ada library baru (`multer` untuk upload foto).
+
+Cek kesiapan backend di http://localhost:3000/api/health. Hasil yang diharapkan: `"database": "ok"` dan `"ai_configured": true`.
+
+Login pertama bisa memakai akun demo: `demo@kebunpemula.test` / `demo12345`.
+
+### Isi `server/.env.example`
 
 ```env
 PORT=3000
-JWT_SECRET=ganti_dengan_string_acak
+CLIENT_ORIGIN=http://localhost:5173
+APP_TIMEZONE=Asia/Makassar
+JWT_SECRET=ganti_dengan_string_acak_yang_panjang
+JWT_EXPIRES_IN=7d
 DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=isi_password_mysql_kalian
+DB_PASSWORD=
 DB_NAME=kebun_pemula
-OLLAMA_URL=http://localhost:11434
-OLLAMA_MODEL=llama3.2:3b
-LLM_TIMEOUT_MS=60000
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite
+LLM_TIMEOUT_MS=30000
+LLM_MAX_ATTEMPTS=3
 ```
 
-File `.env` **tidak boleh** di-commit. Pastikan sudah tercantum di `.gitignore`.
+File `.env` **tidak boleh** di-commit (sudah ada di `.gitignore`). Jangan kirim API key lewat chat atau screenshot. Jika bocor, hapus key itu di AI Studio dan buat yang baru.
 
-### Perintah awal saat membuat proyek dari nol
+### Perintah npm
 
-Untuk catatan, berikut perintah yang dipakai saat setup pertama:
+| Folder | Perintah | Fungsi |
+|---|---|---|
+| `server` | `npm run dev` | Menjalankan backend dan restart otomatis saat file diubah |
+| `server` | `npm run test:ai` | Tes satu panggilan rekomendasi ke Gemini |
+| `server` | `npm run test:schedule` | Melihat hasil `scheduleBuilder` tanpa database dan AI |
+| `client` | `npm run dev` | Menjalankan frontend |
+| `client` | `npm run build` | Build produksi (cek apakah ada error kompilasi) |
 
-```bash
-# Frontend
-npm create vite@latest client -- --template react
-cd client && npm install react-router-dom
-
-# Backend
-mkdir server && cd server
-npm init -y
-npm install express cors dotenv mysql2 bcrypt jsonwebtoken
-npm install --save-dev nodemon
-```
+Setelah `npm install` pertama kali, commit file `package-lock.json` yang terbentuk supaya versi library kedua anggota sama.
 
 ---
 
@@ -842,27 +815,30 @@ Centang setiap item yang sudah selesai.
 ### Minggu 1: Fondasi
 - [ ] Belajar dasar React (komponen, props, state, `useEffect`)
 - [ ] Belajar dasar Express (route, request, response)
-- [ ] Setup repositori, struktur folder, dan `.gitignore`
-- [ ] Install Ollama dan coba memanggil model dari backend
-- [ ] Install MySQL, buat `schema.sql`, dan koneksi database dengan `mysql2`
+- [x] Struktur folder dan `.gitignore`
+- [ ] Repositori GitHub dibuat dan kedua anggota bisa push
+- [x] Tes model LLM (Ollama vs Gemini) dan pilih Gemini
+- [x] Install MySQL (Laragon), buat `schema.sql`, dan koneksi database dengan `mysql2`
+- [ ] `npm run test:ai` berhasil di laptop kedua anggota
 
 ### Minggu 2: Fitur dasar
-- [ ] Register dan login (backend + frontend)
-- [ ] Middleware autentikasi
-- [ ] Form onboarding profil berkebun
-- [ ] Kerangka halaman dashboard
+- [x] Register dan login (backend + frontend)
+- [x] Middleware autentikasi
+- [x] Form onboarding profil berkebun (tampilan)
+- [x] Simpan profil berkebun: `PUT /api/profile`
+- [x] Kerangka halaman dashboard
 
 ### Minggu 3: Fitur AI utama
-- [ ] `ollamaClient.js` dengan timeout, retry, dan validasi
-- [ ] Cek kecocokan tanaman (Flow 4)
-- [ ] Rekomendasi tanaman (Flow 5)
-- [ ] Care journey: pratinjau, konfirmasi, simpan tugas (Flow 6)
-- [ ] Tracking tugas harian (Flow 7)
+- [x] `geminiClient.js` dengan timeout, retry, model cadangan, dan validasi
+- [x] Cek kecocokan tanaman (Flow 4)
+- [x] Rekomendasi tanaman (Flow 5)
+- [x] Care journey: pratinjau, konfirmasi, simpan tugas (Flow 6)
+- [x] Tracking tugas harian (Flow 7)
 
 ### Minggu 4: Penyempurnaan
-- [ ] Fitur tambahan: jurnal, evaluasi, status tanaman (jika waktu cukup)
-- [ ] Perapian tampilan dan pesan error
-- [ ] Testing seluruh alur dari awal sampai akhir
+- [x] Fitur tambahan: jurnal, evaluasi, status tanaman (jika waktu cukup)
+- [x] Perapian tampilan dan pesan error
+- [ ] Testing seluruh alur dari awal sampai akhir (ikuti [`docs/panduan-uji.md`](docs/panduan-uji.md))
 - [ ] Finalisasi README dan persiapan presentasi
 
 ---
@@ -882,16 +858,36 @@ Catat setiap keputusan penting di sini beserta alasannya, supaya kalian ingat ke
 | 2026-11-01 | Evaluasi berkala dipicu saat dashboard dibuka | Website hanya berjalan lokal, jadi server belum tentu menyala tepat setiap 7 hari. |
 | 2026-11-01 | Foto di jurnal hanya disimpan, tidak dianalisis | LLM teks tidak bisa membaca gambar; analisis foto butuh model vision. |
 | 2026-11-01 | Care journey ditampilkan sebagai pratinjau sebelum disimpan | Pengguna bisa meminta perubahan atau membatalkan sebelum data masuk database. |
+| 2026-11-10 | **AI diganti dari Ollama (model lokal) ke Gemini API** | Hasil tes: di laptop RAM 8 GB, `llama3.2:3b` butuh ±30 detik per jawaban, dan kedua model 3B (llama, qwen) mengarang nama tanaman ("Kelengkup", "Kiambu"). Gemini Flash-Lite menjawab dalam ±2 detik dengan nama tanaman yang benar. Konsekuensi: wajib internet dan ada kuota harian. |
+| 2026-11-10 | Model `gemini-3.5-flash-lite`, cadangan `gemini-3.1-flash-lite` | Keduanya punya kuota 500 request/hari. `gemini-3.8-flash` hanya 20/hari dan sering 503; `gemini-2.5-flash-lite` mengembalikan 404. Model berlabel preview atau `-latest` dihindari karena bisa berubah tanpa pemberitahuan. |
+| 2026-11-10 | Memakai structured output (`responseSchema`) | Bentuk JSON dipaksa dari sisi Gemini, dan `difficulty` dibatasi ke `mudah`/`sedang`/`sulit`. Tetap divalidasi ulang di backend. |
+| 2026-11-10 | System prompt: nama tanaman umum tanpa awalan "Tanaman", jangan mengarang, jujur soal cahaya | Dari hasil tes, model menulis "Tanaman Lidah Buaya", mengarang nama, dan menyebut cabai cocok di matahari sebagian. |
+| 2026-11-11 | Tanaman hias didukung; kolom `plant_type`; status `harvested` diganti `completed` | Banyak calon pengguna menyukai tanaman hias, yang tidak punya masa panen. |
+| 2026-11-11 | `bcryptjs` menggantikan `bcrypt` | Tidak butuh build tool C++ di Windows. |
+| 2026-11-11 | `node --env-file` dan `--watch` menggantikan `dotenv` dan `nodemon` | Fitur bawaan Node 22+, mengurangi dependency. |
+| 2026-11-11 | Styling dengan CSS biasa + CSS variables | Tidak menambah materi belajar baru dalam waktu 1 bulan; tema hijau cukup diatur di satu file. |
+| 2026-11-11 | Tanggal tugas memakai teks `YYYY-MM-DD` dan zona WITA | Mencegah "tugas hari ini" bergeser satu hari antara jam 00.00–08.00 WITA. |
+| 2026-11-11 | Jadwal care journey dibatasi 120 hari / 300 tugas | Mencegah ribuan baris tugas dari satu tanaman. |
+| 2026-11-11 | Fondasi dibuat lengkap, fitur dikerjakan tim lewat `TODO` | Pola lengkap tersedia sebagai contoh (auth, rekomendasi), sementara porsi belajar tetap ada untuk kedua anggota. |
+| 2026-11-28 | Semua TODO diselesaikan, termasuk fitur tambahan | Mendekati tenggat tugas. |
+| 2026-11-28 | Pengingat evaluasi mingguan hanya berupa banner di dashboard; AI dipanggil saat pengguna menekan "Evaluasi sekarang" | Memanggil AI otomatis setiap dashboard dibuka akan menghabiskan kuota harian. |
+| 2026-11-28 | Usulan evaluasi diterapkan dengan menjadwalkan ulang tugas mendatang yang judulnya sama, sampai tanggal tugas terakhir yang lama | Riwayat tugas yang sudah lewat tidak diubah, dan durasi fase tetap sama. |
+| 2026-11-28 | Saat tanaman diarsipkan, tugas mendatang yang belum dikerjakan dihapus | Tanaman yang sudah selesai/gagal tidak lagi memunculkan tugas di dashboard. |
+| 2026-11-28 | Foto jurnal disimpan di `server/uploads` dengan `multer` (maks. 3 MB, JPG/PNG/WEBP), nama file diacak | Sederhana untuk proyek lokal; nama asli file dari pengguna tidak dipakai demi keamanan. |
+| 2026-11-28 | Tanggal mulai tanaman dibatasi 7 hari lalu sampai 30 hari ke depan | Mencegah ratusan tugas langsung berstatus terlewat. |
+| 2026-11-28 | Tambah endpoint hapus tanaman dan hapus jurnal | Memudahkan pengujian dan memperbaiki salah input. |
 
 ---
 
 ## 15. Batasan yang diketahui
 
-- **Akurasi AI terbatas.** Model kecil bisa memberi informasi yang keliru (halusinasi). Tampilkan label seperti _"Saran ini dihasilkan AI, sesuaikan dengan kondisi tanamanmu"_ di setiap hasil AI.
-- **Respons bisa lambat.** Model lokal butuh beberapa detik hingga puluhan detik, tergantung spesifikasi laptop. Indikator loading wajib ada.
-- **Kualitas tergantung model.** Hasil bisa berbeda antar model dan antar laptop. Sepakati satu model yang sama untuk seluruh tim.
-- **Hanya berjalan lokal.** Website belum di-deploy, dan setiap anggota perlu menjalankan MySQL dan Ollama sendiri.
-- **Data tidak otomatis sama antar laptop.** Setiap anggota punya database MySQL sendiri. Gunakan `schema.sql` (dan `seed.sql` jika ada) yang di-commit ke Git supaya struktur tabel selalu sama, dan jangan meng-commit isi database.
+- **Akurasi AI terbatas.** LLM tetap bisa memberi informasi yang keliru (halusinasi). Komponen `AiNotice` menampilkan label _"Saran ini dihasilkan AI. Sesuaikan dengan kondisi tanamanmu."_ di setiap hasil AI.
+- **Wajib internet.** Tanpa internet, fitur AI tidak berjalan (fitur lain tetap jalan). Siapkan akun demo dari `seed.sql` untuk presentasi.
+- **Kuota harian.** Free tier: 15 request/menit dan 500 request/hari per model per project. Retry juga memakai kuota. Kuota di-reset sekitar pukul 15.00–16.00 WITA.
+- **Privasi free tier.** Di free tier, Google boleh memakai input dan output untuk meningkatkan modelnya, dan reviewer manusia bisa membacanya. Jangan masukkan data pribadi sungguhan.
+- **Model bisa berubah atau dihentikan.** Nama model diatur di `.env`, jadi cukup diganti di sana jika suatu saat model tidak tersedia.
+- **Hanya berjalan lokal.** Website belum di-deploy, dan setiap anggota perlu menjalankan MySQL (Laragon) sendiri.
+- **Data tidak otomatis sama antar laptop.** Setiap anggota punya database MySQL sendiri. Gunakan `schema.sql` dan `seed.sql` yang di-commit ke Git supaya struktur tabel selalu sama, dan jangan meng-commit isi database.
 - **Kondisi iklim hanya disimpulkan LLM** dari teks lokasi, bukan dari data cuaca nyata.
 
 ---
@@ -907,11 +903,14 @@ Catat setiap keputusan penting di sini beserta alasannya, supaya kalian ingat ke
 | **JSON** | Format teks untuk bertukar data, misalnya `{ "nama": "Kangkung" }`. |
 | **JWT** | Token yang diberikan setelah login dan dikirim di setiap request untuk membuktikan identitas pengguna. |
 | **LLM** | Large Language Model, model AI yang memahami dan menghasilkan teks. |
-| **Ollama** | Aplikasi untuk menjalankan LLM open-source di komputer sendiri. |
+| **Gemini API** | Layanan LLM dari Google yang dipanggil lewat internet dengan API key. |
+| **API key** | "Kunci" rahasia untuk memakai layanan API. Hanya disimpan di backend (`.env`). |
+| **Kuota / rate limit** | Batas jumlah request ke API per menit atau per hari. |
+| **Structured output** | Fitur Gemini untuk memaksa jawaban mengikuti bentuk JSON (schema) tertentu. |
 | **Prompt** | Instruksi dan data yang dikirim ke LLM. |
 | **Halusinasi** | Saat LLM menghasilkan informasi yang terdengar meyakinkan tetapi salah. |
 | **Fallback** | Rencana cadangan ketika proses utama gagal. |
-| **Care journey** | Rangkaian fase dan tugas perawatan tanaman dari awal tanam hingga panen. |
+| **Care journey** | Rangkaian fase dan tugas perawatan tanaman dari awal tanam hingga panen (atau perawatan rutin untuk tanaman hias). |
 | **MVP** | Minimum Viable Product, versi paling sederhana yang sudah bisa dipakai. |
 | **CRUD** | Create, Read, Update, Delete: operasi dasar pada data. |
 | **MySQL** | Sistem database relasional berbasis server; data disimpan dalam tabel dan diakses dengan bahasa SQL. |
