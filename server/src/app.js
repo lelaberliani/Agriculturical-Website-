@@ -9,6 +9,8 @@ import { ok } from "./utils/response.js";
 import { todayString } from "./utils/date.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { UPLOAD_DIR } from "./middleware/upload.js";
+import { startDailyReminderJob } from './jobs/dailyReminderJob.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 
 import authRoutes from "./routes/auth.js";
 import profileRoutes from "./routes/profile.js";
@@ -17,6 +19,7 @@ import plantRoutes from "./routes/plants.js";
 import taskRoutes from "./routes/tasks.js";
 
 const app = express();
+const PORT = process.env.PORT || 3000;
 
 // Middleware umum
 app.use(cors({ origin: config.clientOrigin }));
@@ -24,6 +27,7 @@ app.use(express.json({ limit: "200kb" }));
 
 // Foto jurnal bisa dibuka di http://localhost:3000/uploads/<nama-file>
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d" }));
+app.use('/api/notifications', notificationRoutes);
 
 // Halaman awal backend: mengingatkan bahwa website ada di port 5173
 app.get("/", (_req, res) => {
@@ -73,4 +77,10 @@ app.listen(config.port, async () => {
   if (!config.gemini.apiKey) {
     console.warn("⚠️  GEMINI_API_KEY kosong — fitur AI tidak akan berjalan.");
   }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+
+  startDailyReminderJob();
 });

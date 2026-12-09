@@ -960,3 +960,131 @@ textarea {
     padding-top: 1.25rem;
   }
 }
+
+
+.notification-settings {
+  padding: 20px;
+  border: 1px solid var(--border-color, #dce5dc);
+  border-radius: 14px;
+  background: var(--surface-color, #ffffff);
+}
+
+.notification-settings__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.notification-settings__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.notification-settings__icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #e9f2e5;
+  color: #315c3b;
+  flex-shrink: 0;
+}
+
+.notification-settings__header h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--text-primary, #344438);
+}
+
+.notification-settings__header p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary, #68776c);
+  line-height: 1.5;
+}
+
+.notification-settings__description {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color, #dce5dc);
+  font-size: 13px;
+  color: var(--text-secondary, #68776c);
+  line-height: 1.5;
+}
+
+/* Toggle */
+
+.notification-toggle {
+  position: relative;
+  display: inline-flex;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.notification-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.notification-toggle__slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 30px;
+  background: #cbd5cc;
+  transition: background 0.25s ease;
+}
+
+.notification-toggle__slider::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.25s ease;
+}
+
+.notification-toggle input:checked
+  + .notification-toggle__slider {
+  background: var(--primary-color, #315c3b);
+}
+
+.notification-toggle input:checked
+  + .notification-toggle__slider::before {
+  transform: translateX(20px);
+}
+
+.notification-toggle input:focus-visible
+  + .notification-toggle__slider {
+  outline: 3px solid #9ab99c;
+  outline-offset: 3px;
+}
+
+.notification-toggle input:disabled
+  + .notification-toggle__slider {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.notification-settings__message {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.notification-settings__error {
+  color: #c0392b;
+}
+
+.notification-settings__success {
+  color: #315c3b;
+}

@@ -96,3 +96,28 @@ const SERVER_ORIGIN = new URL(BASE_URL).origin;
 export function photoUrl(photoPath) {
   return photoPath ? `${SERVER_ORIGIN}/${photoPath}` : null;
 }
+
+
+// ==========================================
+// NOTIFICATION PREFERENCES API
+// ==========================================
+
+/**
+ * Get notification preferences
+ * GET /api/notifications/preferences
+ */
+export async function getNotificationPreferences() {
+  return api.get("/notifications/preferences");
+}
+
+/**
+ * Update notification preferences
+ * PUT /api/notifications/preferences
+ *
+ * @param {boolean} emailEnabled
+ */
+export async function updateNotificationPreferences(emailEnabled) {
+  return api.put("/notifications/preferences", {
+    email_enabled: emailEnabled,
+  });
+}
