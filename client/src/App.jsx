@@ -1,5 +1,6 @@
+
 // Daftar semua halaman (route) website.
-import { Navigate, Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
@@ -9,11 +10,13 @@ import Dashboard from "./pages/Dashboard";
 import AddPlant from "./pages/AddPlant";
 import PlantDetail from "./pages/PlantDetail";
 import NotFound from "./pages/NotFound";
+import Landing from "./pages/LandingPage";
 
 export default function App() {
   return (
     <Routes>
       {/* Halaman publik */}
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
@@ -33,7 +36,6 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

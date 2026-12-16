@@ -120,13 +120,36 @@ export function buildCareJourneyPrompt({
     user: `Buat care journey (jadwal perawatan) untuk tanaman ini. Data:
 ${JSON.stringify(data, null, 2)}
 
-Ketentuan:
-- Bagi menjadi 2–5 fase berurutan (misalnya Persiapan, Penyemaian, Pertumbuhan, Panen).
+Struktur:
+- Bagi menjadi 2–5 fase berurutan yang realistis sesuai tahap hidup tanaman
+  (misalnya Persiapan, Perkecambahan, Bibit, Pertumbuhan, Panen).
 - Untuk tanaman hias, fase terakhir adalah "Perawatan rutin" tanpa panen.
 - duration_days tiap fase minimal 1. Total semua fase paling lama ${SCHEDULE_LIMITS.maxDays} hari.
-- Tiap fase berisi 1–4 tugas. frequency_days = setiap berapa hari tugas diulang
-  (1 = setiap hari, 7 = seminggu sekali). Isi 0 untuk tugas yang hanya dilakukan sekali di awal fase.
+- Tiap fase berisi 1–4 tugas.
+
+Waktu tiap tugas (PENTING):
+- Hari dalam fase dihitung dari 0. Hari 0 = hari pertama fase.
+- start_day = hari ke berapa dalam fase tugas itu PERTAMA KALI dilakukan.
+  Nilainya antara 0 dan duration_days - 1.
+- frequency_days = setiap berapa hari tugas diulang setelah start_day
+  (1 = setiap hari, 7 = seminggu sekali).
+  Isi 0 untuk tugas yang hanya dilakukan SEKALI, tepat pada hari start_day.
+- Tugas sekali boleh berada di tengah atau akhir fase. Contoh: "Pindahkan bibit ke pot"
+  di akhir fase bibit, atau "Panen" di akhir fase panen. Jangan menaruh semua tugas di hari 0.
+- Tugas yang baru relevan nanti harus punya start_day yang sesuai.
+  Contoh: pemupukan baru dimulai setelah tanaman tumbuh, bukan di hari penyemaian.
+
+Konsistensi nama:
+- Nama dan deskripsi tugas harus sesuai kondisi tanaman pada hari tugas itu dilakukan.
+  Sebelum biji berkecambah sebut "benih", setelah tumbuh sebut "bibit" atau "tanaman muda".
+  Jangan menyebut "bibit" pada tugas yang dilakukan di hari yang sama dengan penyemaian benih.
+
+Beban kerja:
 - Sesuaikan jumlah tugas dengan waktu luang pengguna. Jangan membebani pemula.
+- Jumlah seluruh kemunculan tugas (setelah diulang sesuai frequency_days) tidak boleh
+  melebihi ${SCHEDULE_LIMITS.maxTasks}.
+
+Format:
 - title tugas singkat (maksimal 6 kata). description 1 kalimat praktis.
 - tips: 1–3 tips singkat per fase.
 - Jika ada catatan_risiko, tambahkan tugas atau tips untuk mengurangi risiko tersebut.

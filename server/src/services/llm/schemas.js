@@ -55,6 +55,8 @@ export const RECOMMEND_SCHEMA = {
 };
 
 // POST /api/ai/care-journey (Flow 6)
+// start_day = hari ke berapa di dalam fase tugas itu pertama kali dilakukan
+// (0 = hari pertama fase). Tanpa ini, semua tugas jatuh di hari pertama fase.
 export const CARE_JOURNEY_SCHEMA = {
   type: "OBJECT",
   properties: {
@@ -74,10 +76,11 @@ export const CARE_JOURNEY_SCHEMA = {
               properties: {
                 title: { type: "STRING" },
                 frequency_days: { type: "INTEGER" },
+                start_day: { type: "INTEGER" },
                 description: { type: "STRING" },
               },
-              required: ["title", "frequency_days", "description"],
-              propertyOrdering: ["title", "frequency_days", "description"],
+              required: ["title", "frequency_days", "start_day", "description"],
+              propertyOrdering: ["title", "frequency_days", "start_day", "description"],
             },
           },
           tips: { type: "ARRAY", items: { type: "STRING" } },
