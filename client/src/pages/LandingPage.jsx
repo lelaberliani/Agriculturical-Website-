@@ -1,3 +1,4 @@
+
 import { useEffect } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext";
@@ -24,8 +25,8 @@ function PlantLogo({ size = 26 }) {
   );
 }
 
-// Gambar dengan latar hijau lembut. Jika file belum ada, kotak hijau tetap
-// tampil rapi (ikon gambar rusak disembunyikan lewat onError).
+// Gambar dengan latar hijau lembut.
+// Jika file tidak ditemukan, gambar akan disembunyikan.
 function Photo({ src, alt = "" }) {
   return (
     <img
@@ -39,30 +40,22 @@ function Photo({ src, alt = "" }) {
   );
 }
 
-// Chip kecil yang melayang di atas gambar (seperti "Rain reported" di Planta)
-function Chip({ children, tone = "green", className = "" }) {
-  return <span className={`pl-chip pl-chip--${tone} ${className}`}>{children}</span>;
-}
-
-// Gambar: ganti file di folder client/public/landing/
+// Data untuk section How It Works
 const STEPS = [
   {
     title: "Ceritakan ruangmu",
     text: "Cahaya, tempat, dan waktu luangmu.",
     img: "/landing/step-1.jpg",
-    chip: "☀️ Cahaya sebagian",
   },
   {
     title: "Dapatkan rencana",
     text: "Panduan yang pas untuk tanamanmu.",
     img: "/landing/step-2.jpg",
-    chip: "🌿 Kangkung cocok",
   },
   {
     title: "Rawat dan tumbuh",
     text: "Ikuti jadwal, catat perkembangannya.",
     img: "/landing/step-3.jpg",
-    chip: "✓ Siram selesai",
   },
 ];
 
@@ -80,7 +73,11 @@ export default function Landing() {
           }
         });
       },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.12 }
+      {
+        root: null,
+        rootMargin: "0px 0px -10% 0px",
+        threshold: 0.12,
+      }
     );
 
     const elements = document.querySelectorAll(".reveal");
@@ -165,15 +162,15 @@ export default function Landing() {
                 )}
               </div>
 
-              <div className="landing-trust-row">
+              {/* <div className="landing-trust-row">
                 <span>✓ Sesuai kondisi rumahmu</span>
                 <span>✓ Pengingat perawatan harian</span>
-              </div>
+              </div> */}
             </div>
           </div>
         </section>
 
-        {/* ================= GET STARTED (gaya Planta) ================= */}
+        {/* GET STARTED */}
         <section id="jalur" className="landing-section pl-section">
           <div className="pl-head reveal">
             <p className="pl-kicker">Find your way to grow</p>
@@ -187,17 +184,16 @@ export default function Landing() {
             >
               <div className="pl-media">
                 <Photo src="/landing/path-have.jpg" />
-                <Chip className="pl-chip--float-tl">🌿 Sudah punya pilihan</Chip>
-                <Chip tone="amber" className="pl-chip--float-bl">
-                  ✓ Cocok untuk ruangmu
-                </Chip>
               </div>
+
               <div className="pl-path-body">
                 <div>
                   <h3>Find your plant</h3>
                   <p>Cek apakah tanamanmu cocok dengan ruangmu.</p>
                 </div>
-                <span className="pl-arrow" aria-hidden="true">→</span>
+                <span className="pl-arrow" aria-hidden="true">
+                  →
+                </span>
               </div>
             </Link>
 
@@ -207,23 +203,22 @@ export default function Landing() {
             >
               <div className="pl-media pl-media--inset">
                 <Photo src="/landing/path-explore.jpg" />
-                <Chip tone="blue" className="pl-chip--float-tl">
-                  🔍 Masih mencari
-                </Chip>
-                <Chip className="pl-chip--float-bl">✨ 3 ide untukmu</Chip>
               </div>
+
               <div className="pl-path-body">
                 <div>
                   <h3>Discover what to grow</h3>
                   <p>Temukan tanaman yang pas untukmu.</p>
                 </div>
-                <span className="pl-arrow" aria-hidden="true">→</span>
+                <span className="pl-arrow" aria-hidden="true">
+                  →
+                </span>
               </div>
             </Link>
           </div>
         </section>
 
-        {/* ================= HOW IT WORKS (gaya Planta) ================= */}
+        {/* HOW IT WORKS */}
         <section id="cara-kerja" className="landing-section pl-section">
           <div className="pl-head reveal">
             <p className="pl-kicker">Getting started is easy</p>
@@ -242,8 +237,8 @@ export default function Landing() {
               >
                 <div className="pl-media pl-media--tall">
                   <Photo src={step.img} />
-                  <Chip className="pl-chip--float-bl">{step.chip}</Chip>
                 </div>
+
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
               </article>
@@ -251,7 +246,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ================= FEATURES (gaya Planta) ================= */}
+        {/* FEATURES */}
         <section id="fitur" className="landing-section pl-section">
           <div className="pl-head reveal">
             <p className="pl-kicker">Made for your growing journey</p>
@@ -263,27 +258,23 @@ export default function Landing() {
           </div>
 
           <div className="pl-bento">
-            {/* Kartu 1: hijau muda, sempit */}
+            {/* FEATURE 1 */}
             <article className="pl-card pl-card--soft pl-span-5 reveal reveal-delay-1">
               <div className="pl-media">
                 <Photo src="/landing/feat-care.jpg" />
-                <Chip tone="red" className="pl-chip--float-tl">
-                  🍂 Daun menguning
-                </Chip>
-                <Chip tone="blue" className="pl-chip--float-bl">
-                  💧 Terlalu basah?
-                </Chip>
               </div>
+
               <div className="pl-card-body">
                 <h3>Tanaman bermasalah?</h3>
                 <p>Ceritakan, lalu dapatkan saran pemulihan.</p>
               </div>
             </article>
 
-            {/* Kartu 2: hijau tua, lebar */}
+            {/* FEATURE 2 */}
             <article className="pl-card pl-card--dark pl-span-7 reveal reveal-delay-2">
               <div className="pl-media pl-media--inset">
                 <Photo src="/landing/feat-weekly.jpg" />
+
                 <span className="pl-icon-badge" aria-hidden="true">
                   <svg
                     width="30"
@@ -300,36 +291,31 @@ export default function Landing() {
                   </svg>
                 </span>
               </div>
+
               <div className="pl-card-body">
                 <h3>Cek mingguan</h3>
                 <p>Lihat progres, sesuaikan jadwalmu.</p>
               </div>
             </article>
 
-            {/* Kartu 3: lebar, putih */}
+            {/* FEATURE 3 */}
             <article className="pl-card pl-card--white pl-span-7 reveal reveal-delay-1">
               <div className="pl-media">
                 <Photo src="/landing/feat-journal.jpg" />
-                <Chip className="pl-chip--float-tl">📷 Minggu ke-2</Chip>
-                <Chip tone="amber" className="pl-chip--float-br">
-                  🌱 Tunas pertama!
-                </Chip>
               </div>
+
               <div className="pl-card-body">
                 <h3>Jurnal kebunmu</h3>
                 <p>Simpan foto dan catatan tiap perkembangan.</p>
               </div>
             </article>
 
-            {/* Kartu 4: krem, sempit */}
+            {/* FEATURE 4 */}
             <article className="pl-card pl-card--cream pl-span-5 reveal reveal-delay-2">
               <div className="pl-media">
                 <Photo src="/landing/feat-reminder.jpg" />
-                <Chip tone="amber" className="pl-chip--float-tl">
-                  🔔 Siram kangkung hari ini
-                </Chip>
-                <Chip className="pl-chip--float-bl">✓ 2 tugas selesai</Chip>
               </div>
+
               <div className="pl-card-body">
                 <h3>Pengingat harian</h3>
                 <p>Tidak ada lagi yang terlupa.</p>
@@ -352,47 +338,71 @@ export default function Landing() {
           <div className="landing-category-grid">
             <article className="category-card reveal reveal-delay-1">
               <div className="category-img-container">
-                <img src="/landing/cat-sayur.jpg" alt="Fresh vegetables" />
+                <img
+                  src="/landing/cat-sayur.jpg"
+                  alt="Fresh vegetables"
+                  loading="lazy"
+                />
               </div>
               <div className="category-content">
                 <h3>Vegetables</h3>
-                <p className="small muted">Kangkung, bayam, sawi, selada</p>
+                <p className="small muted">
+                  Kangkung, bayam, sawi, selada
+                </p>
               </div>
             </article>
 
             <article className="category-card reveal reveal-delay-2">
               <div className="category-img-container">
-                <img src="/landing/cat-buah.jpg" alt="Fruits" />
+                <img
+                  src="/landing/cat-buah.jpg"
+                  alt="Fruits"
+                  loading="lazy"
+                />
               </div>
               <div className="category-content">
                 <h3>Fruits</h3>
-                <p className="small muted">Stroberi, tomat ceri, cabai</p>
+                <p className="small muted">
+                  Stroberi, tomat ceri, cabai
+                </p>
               </div>
             </article>
 
             <article className="category-card reveal reveal-delay-3">
               <div className="category-img-container">
-                <img src="/landing/cat-herbal.jpg" alt="Herbs" />
+                <img
+                  src="/landing/cat-herbal.jpg"
+                  alt="Herbs"
+                  loading="lazy"
+                />
               </div>
               <div className="category-content">
                 <h3>Herbs</h3>
-                <p className="small muted">Kemangi, mint, rosemary, seledri</p>
+                <p className="small muted">
+                  Kemangi, mint, rosemary, seledri
+                </p>
               </div>
             </article>
 
             <article className="category-card reveal reveal-delay-4">
               <div className="category-img-container">
-                <img src="/landing/cat-hias.jpg" alt="Ornamental plants" />
+                <img
+                  src="/landing/cat-hias.jpg"
+                  alt="Ornamental plants"
+                  loading="lazy"
+                />
               </div>
               <div className="category-content">
                 <h3>Ornamental Plants</h3>
-                <p className="small muted">Sirih gading, monstera, lidah buaya</p>
+                <p className="small muted">
+                  Sirih gading, monstera, lidah buaya
+                </p>
               </div>
             </article>
           </div>
         </section>
 
-        {/* ================= FINAL CTA (gaya Planta) ================= */}
+        {/* FINAL CTA */}
         <section className="landing-section pl-section reveal reveal-scale">
           <div className="pl-cta">
             <div className="pl-cta-copy">
@@ -406,6 +416,7 @@ export default function Landing() {
                 >
                   {user ? "Lihat Kebunku" : "Mulai Berkebun"}
                 </Link>
+
                 {!user && (
                   <Link to="/login" className="btn pl-btn-ghost">
                     Login
@@ -416,7 +427,6 @@ export default function Landing() {
 
             <div className="pl-cta-media">
               <Photo src="/landing/cta-garden.jpg" />
-              <Chip className="pl-chip--float-bl">🌱 Hari ke-1</Chip>
             </div>
           </div>
         </section>
