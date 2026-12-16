@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import {
@@ -16,12 +16,17 @@ import ErrorMessage from "../components/ErrorMessage";
 import { formatDate } from "../utils/format";
 
 const DAILY_TIPS = [
-  "Siram benih di pagi hari agar kelembapan tanah terjaga tanpa memicu jamur.",
-  "Periksa kelembapan tanah dengan menyentuh 2 cm bagian atas sebelum menyiram.",
-  "Pastikan lubang drainase di bawah pot tidak tersumbat agar akar tidak membusuk.",
-  "Putar posisi pot secara berkala supaya pertumbuhan batang tidak miring ke satu arah.",
-  "Gunakan air suhu ruang saat menyiram agar akar tanaman muda tidak kaget.",
+  "Siram tanaman pada pagi hari agar tanah tetap lembap.",
+  "Periksa kelembapan tanah sebelum menyiram. Jika bagian atas masih basah, tunda penyiraman.",
+  "Pastikan air bisa mengalir keluar dari pot agar akar tidak membusuk.",
+  "Putar posisi pot sesekali agar tanaman mendapat cahaya secara merata.",
+  "Gunakan air bersuhu ruang saat menyiram tanaman.",
 ];
+
+// Jeda (ms) antara tugas dicentang/dilewati dan kartunya pindah ke bawah.
+// Beri waktu agar pengguna melihat perubahan status dulu, dan bisa
+// membatalkan kalau salah centang. Ubah angka ini sesuai selera.
+const REORDER_DELAY_MS = 600;
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -42,6 +47,12 @@ export default function Dashboard() {
 
   const [busyTaskId, setBusyTaskId] = useState(null);
   const [showArchive, setShowArchive] = useState(false);
+
+  // Status "beku" untuk keperluan pengurutan saja: { [taskId]: status lama }.
+  // Selama ada entri di sini, tugas itu masih diurutkan dengan status lamanya,
+  // sehingga kartunya belum pindah. Entri dihapus setelah REORDER_DELAY_MS.
+  const [sortStatus, setSortStatus] = useState({});
+  const reorderTimers = useRef({});
 
   // ==========================================
   // 2. NOTIFICATION STATES
@@ -71,6 +82,7 @@ export default function Dashboard() {
         overdue: taskData.overdue,
       });
       setPlants(plantData.plants);
+      setSortStatus({});
     } catch (err) {
       setError(err);
     } finally {
@@ -81,6 +93,14 @@ export default function Dashboard() {
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  // Bersihkan semua timer jika halaman ditutup
+  useEffect(() => {
+    const timers = reorderTimers.current;
+    return () => {
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, []);
 
   // ==========================================
   // 4. LOAD NOTIFICATION PREFERENCES
@@ -124,8 +144,8 @@ export default function Dashboard() {
       setEmailEnabled(Boolean(result.email_enabled));
       setNotificationMessage(
         enabled
-          ? "Pengingat email aktif. Ringkasan tugas dikirim pukul 08.00 WITA."
-          : "Pengingat email dinonaktifkan."
+          ? "Pengingat email aktif. Tugas harian akan dikirim pukul 08.00 WITA."
+          : "Pengingat email berhasil dinonaktifkan."
       );
     } catch (err) {
       setNotificationError(err.message);
@@ -143,21 +163,44 @@ export default function Dashboard() {
     );
   }
 
+  // Tahan posisi kartu dengan status lamanya, lalu lepas setelah jeda
+  function holdThenReorder(taskId, previousStatus) {
+    setSortStatus((current) => ({
+      ...current,
+      // Jika sudah beku (centang berulang cepat), pertahankan status awal
+      [taskId]: current[taskId] ?? previousStatus,
+    }));
+
+    clearTimeout(reorderTimers.current[taskId]);
+    reorderTimers.current[taskId] = setTimeout(() => {
+      setSortStatus((current) => {
+        const next = { ...current };
+        delete next[taskId];
+        return next;
+      });
+      delete reorderTimers.current[taskId];
+    }, REORDER_DELAY_MS);
+  }
+
   async function handleTaskChange(taskId, status) {
     setBusyTaskId(taskId);
     setActionError(null);
 
+    // Ambil status lama sebelum diubah
+    const task = [...tasks.today, ...tasks.overdue].find(
+      (item) => item.id === taskId
+    );
+
     try {
       await api.patch(`/tasks/${taskId}`, { status });
+
+      // Hanya bekukan posisi jika request berhasil
+      if (task) holdThenReorder(taskId, task.status);
 
       setTasks((current) => ({
         today: applyStatus(current.today, taskId, status),
         overdue: applyStatus(current.overdue, taskId, status),
       }));
-
-      const task = [...tasks.today, ...tasks.overdue].find(
-        (item) => item.id === taskId
-      );
 
       if (task) {
         const delta =
@@ -191,12 +234,28 @@ export default function Dashboard() {
   const doneTotalCount = allVisibleTasks.filter(
     (task) => task.status === "done"
   ).length;
+
   const progressPercent =
     totalTasks > 0 ? Math.round((doneTotalCount / totalTasks) * 100) : 0;
 
   const pendingOverdue = tasks.overdue.filter(
     (task) => task.status === "pending"
   ).length;
+
+  // Tugas pending di atas, yang sudah selesai/dilewati di bawah.
+  // Selama jeda berjalan, urutan memakai status lama (sortStatus).
+  // sort() stabil, jadi urutan asli dari server tetap terjaga per kelompok.
+  function orderKey(task) {
+    const effective = sortStatus[task.id] ?? task.status;
+    return effective === "pending" ? 0 : 1;
+  }
+
+  function pendingFirst(list) {
+    return [...list].sort((a, b) => orderKey(a) - orderKey(b));
+  }
+
+  const todaySorted = pendingFirst(tasks.today);
+  const overdueSorted = pendingFirst(tasks.overdue);
 
   const tipIndex = new Date().getDate() % DAILY_TIPS.length;
   const todayTip = DAILY_TIPS[tipIndex];
@@ -237,7 +296,7 @@ export default function Dashboard() {
           </h1>
 
           <p className="muted">
-            {date ? formatDate(date) : "Hari ini"} · Ini yang perlu dikerjakan untuk kebunmu.
+            {date ? formatDate(date) : "Hari ini"} · Berikut jadwal perawatan tanamanmu.
           </p>
         </div>
 
@@ -246,9 +305,9 @@ export default function Dashboard() {
         </Link>
       </header>
 
-      {/* Main Two-Column Planta Layout */}
+      {/* Main Two-Column Layout */}
       <div className="dashboard-grid">
-        {/* LEFT COLUMN: Email Reminder & Tugas Hari Ini */}
+        {/* LEFT COLUMN: Email Reminder & Tasks */}
         <div className="dashboard-main">
           <NotificationSettings
             enabled={emailEnabled}
@@ -259,7 +318,7 @@ export default function Dashboard() {
             message={notificationMessage}
           />
 
-          {loading && <LoadingSpinner label="Memuat tugas hari ini..." />}
+          {loading && <LoadingSpinner label="Memuat tugas..." />}
 
           <ErrorMessage error={error} onRetry={loadDashboard} />
 
@@ -268,20 +327,21 @@ export default function Dashboard() {
               {needEvaluation.length > 0 && (
                 <div className="alert alert-warning">
                   <span>
-                    📋 Sudah seminggu! Saatnya evaluasi{" "}
+                    Saatnya mengevaluasi{" "}
                     <strong>
                       {needEvaluation
                         .map((plant) => plant.nickname || plant.plant_name)
                         .join(", ")}
-                    </strong>{" "}
-                    untuk melihat apakah jadwalnya perlu disesuaikan.
+                    </strong>
+                    . Periksa perkembangannya dan sesuaikan jadwal perawatan
+                    jika diperlukan.
                   </span>
 
                   <Link
                     to={`/plants/${needEvaluation[0].id}?tab=evaluasi`}
                     className="btn btn-secondary btn-sm"
                   >
-                    Evaluasi sekarang
+                    Mulai evaluasi
                   </Link>
                 </div>
               )}
@@ -289,7 +349,7 @@ export default function Dashboard() {
               {/* TODAY'S TASKS CARD */}
               <section className="card stack">
                 <div className="row-between">
-                  <h2>Tugas hari ini</h2>
+                  <h2>Tugas perawatan</h2>
 
                   <div className="progress-pill-group">
                     <span className="progress-count-pill">
@@ -350,8 +410,8 @@ export default function Dashboard() {
                 {tasks.today.length === 0 && tasks.overdue.length === 0 ? (
                   <p className="empty">
                     {growing.length === 0
-                      ? "Belum ada tanaman. Tambahkan tanaman pertamamu untuk mendapatkan jadwal perawatan."
-                      : "Tidak ada tugas hari ini. Tanamanmu sedang santai. 🌤️"}
+                      ? "Belum ada tanaman. Tambahkan tanaman pertamamu untuk mulai membuat jadwal perawatan."
+                      : "Tidak ada tugas untuk saat ini. Semua tanamanmu sudah terjadwal."}
                   </p>
                 ) : (
                   <>
@@ -359,13 +419,13 @@ export default function Dashboard() {
                     {tasks.overdue.length > 0 && (
                       <div className="stack-sm">
                         <p className="section-label danger">
-                          Terlewat{" "}
+                          Tugas terlewat{" "}
                           {pendingOverdue > 0 &&
-                            `(${pendingOverdue} belum dikerjakan)`}
+                            `(${pendingOverdue} belum selesai)`}
                         </p>
 
                         <ul className="task-list">
-                          {tasks.overdue.map((task) => (
+                          {overdueSorted.map((task) => (
                             <TaskItem
                               key={task.id}
                               task={task}
@@ -386,7 +446,7 @@ export default function Dashboard() {
                         )}
 
                         <ul className="task-list">
-                          {tasks.today.map((task) => (
+                          {todaySorted.map((task) => (
                             <TaskItem
                               key={task.id}
                               task={task}
@@ -404,7 +464,7 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* RIGHT COLUMN: Tanamanku & Tips Hari Ini */}
+        {/* RIGHT COLUMN: Plants & Daily Tips */}
         <aside className="dashboard-sidebar">
           <section className="card stack">
             <div className="row-between">
@@ -419,7 +479,7 @@ export default function Dashboard() {
               <div className="empty">
                 <p>Belum ada tanaman yang sedang dirawat.</p>
                 <Link to="/plants/new" className="btn btn-secondary btn-sm">
-                  Mulai tanam pertamamu
+                  Tambah tanaman
                 </Link>
               </div>
             ) : (
@@ -431,7 +491,7 @@ export default function Dashboard() {
             )}
           </section>
 
-          {/* Tips Hari Ini */}
+          {/* Daily Tips */}
           <div className="tip-card">
             <div className="tip-card-title">
               <svg
@@ -450,7 +510,7 @@ export default function Dashboard() {
                 <path d="M10 22h4" />
                 <path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z" />
               </svg>
-              <span>Tips Hari Ini:</span>
+              <span>Tips hari ini</span>
             </div>
             <p className="muted small">{todayTip}</p>
           </div>

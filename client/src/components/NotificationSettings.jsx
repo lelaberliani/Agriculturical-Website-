@@ -1,3 +1,4 @@
+
 export default function NotificationSettings({
   enabled,
   loading = false,
@@ -31,8 +32,10 @@ export default function NotificationSettings({
           </div>
 
           <div>
-            <h3>Email Reminder</h3>
-            <p>Dapatkan pengingat harian untuk perawatan tanamanmu.</p>
+            <h3>Pengingat email</h3>
+            <p>
+              Dapatkan jadwal perawatan tanaman setiap pagi melalui email.
+            </p>
 
             <span
               className="notification-settings__description"
@@ -46,10 +49,10 @@ export default function NotificationSettings({
               }
             >
               {loading
-                ? "Memuat status pengingat..."
+                ? "Memuat pengaturan..."
                 : enabled
-                  ? "Aktif · Setiap hari 08:00 WITA"
-                  : "Nonaktif · Aktifkan untuk pengingat harian"}
+                  ? "Aktif · Setiap hari pukul 08.00 WITA"
+                  : "Nonaktif · Belum ada pengingat"}
             </span>
           </div>
         </div>
@@ -70,7 +73,7 @@ export default function NotificationSettings({
 
       {saving && (
         <p className="notification-settings__message muted">
-          Menyimpan pengaturan...
+          Menyimpan perubahan...
         </p>
       )}
 

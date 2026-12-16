@@ -102,7 +102,7 @@ export default function Login() {
         <p className="auth-switch">
           Belum punya akun? <Link to="/register">Daftar di sini</Link>
         </p>
-        <p className="small muted center">Akun demo: demo@kebunpemula.test · demo12345</p>
+        {/* <p className="small muted center">Akun demo: demo@kebunpemula.test · demo12345</p> */}
       </div>
     </div>
   );

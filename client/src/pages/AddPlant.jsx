@@ -1,8 +1,4 @@
-// Alur tambah tanaman (Flow 4, 5, 6) dibagi menjadi beberapa langkah:
-//   "start"     → pilih lokasi tanam dan jalur                           ✅
-//   "recommend" → jalur "belum punya pilihan" (RecommendStep)            ✅
-//   "check"     → jalur "sudah punya pilihan" (CheckPlantStep)           ✅
-//   "journey"   → pratinjau care journey lalu simpan (CareJourneyStep)   ✅
+
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import FormField from "../components/FormField";
@@ -37,7 +33,7 @@ export default function AddPlant() {
       </header>
 
       {step === "start" && (
-        <div className="card stack">
+        <div className="card add-plant-start">
           <FormField
             label="Di mana tanaman ini akan ditanam?"
             hint="Default dari profilmu. Ubah jika tanaman ini di tempat lain."

@@ -64,31 +64,54 @@ export function validateCheckPlant(raw) {
 }
 
 // ---------------------------------------------------------------------------
-export function validateRecommend(raw) {
-  if (!isObject(raw) || !Array.isArray(raw.recommendations)) return fail("recommendations bukan array");
+// rejected: daftar nama tanaman yang sudah ditolak pengguna. Rekomendasi yang
+// namanya ada di daftar ini dibuang, karena prompt saja tidak menjamin AI patuh.
+// Dipakai seperti makeEvaluateValidator, misalnya di aiController.js:
+//   validate: makeRecommendValidator(rejected)
+export function makeRecommendValidator(rejected = []) {
+  const rejectedLower = new Set(
+    (Array.isArray(rejected) ? rejected : []).map((name) => cleanPlantName(name).toLowerCase())
+  );
 
-  const recommendations = raw.recommendations
-    .filter(isObject)
-    .map((r) => {
-      const plantType = cleanPlantType(r.plant_type);
-      const difficulty = text(r.difficulty).toLowerCase();
-      return {
-        name: cleanPlantName(r.name),
-        plant_type: plantType,
-        reason: text(r.reason),
-        difficulty: DIFFICULTIES.includes(difficulty) ? difficulty : "sedang",
-        // Tanaman hias tidak punya waktu panen
-        harvest_time: plantType === "hias" ? "" : text(r.harvest_time),
-        estimated_cost: text(r.estimated_cost),
-      };
-    })
-    .filter((r) => r.name && r.reason);
+  return (raw) => {
+    if (!isObject(raw) || !Array.isArray(raw.recommendations)) {
+      return fail("recommendations bukan array");
+    }
 
-  if (recommendations.length < 3) return fail(`hanya ${recommendations.length} rekomendasi valid`);
-  return { ok: true, value: { recommendations: recommendations.slice(0, 3) } };
+    const recommendations = raw.recommendations
+      .filter(isObject)
+      .map((r) => {
+        const plantType = cleanPlantType(r.plant_type);
+        const difficulty = text(r.difficulty).toLowerCase();
+        return {
+          name: cleanPlantName(r.name),
+          plant_type: plantType,
+          reason: text(r.reason),
+          difficulty: DIFFICULTIES.includes(difficulty) ? difficulty : "sedang",
+          // Tanaman hias tidak punya waktu panen
+          harvest_time: plantType === "hias" ? "" : text(r.harvest_time),
+          estimated_cost: text(r.estimated_cost),
+        };
+      })
+      .filter((r) => r.name && r.reason && !rejectedLower.has(r.name.toLowerCase()));
+
+    if (recommendations.length < 3) return fail(`hanya ${recommendations.length} rekomendasi valid`);
+    return { ok: true, value: { recommendations: recommendations.slice(0, 3) } };
+  };
 }
 
+// Tetap diekspor supaya kode lama yang memakai validateRecommend tidak rusak
+// (tanpa pengecekan daftar tolak).
+export const validateRecommend = makeRecommendValidator([]);
+
 // ---------------------------------------------------------------------------
+// Berapa kali sebuah tugas muncul di jadwal. Rumusnya HARUS sama dengan
+// perulangan di scheduleBuilder.js.
+function countOccurrences(task, durationDays) {
+  const step = task.frequency_days > 0 ? task.frequency_days : durationDays;
+  return Math.ceil((durationDays - task.start_day) / step);
+}
+
 export function validateCareJourney(raw) {
   if (!isObject(raw) || !Array.isArray(raw.phases) || raw.phases.length === 0) {
     return fail("phases kosong");
@@ -102,25 +125,38 @@ export function validateCareJourney(raw) {
     const duration = toInt(p.duration_days, 1, SCHEDULE_LIMITS.maxDays);
     if (!name || duration === null) continue;
 
+    if (totalDays >= SCHEDULE_LIMITS.maxDays) break;
+    const cappedDuration = Math.min(duration, SCHEDULE_LIMITS.maxDays - totalDays);
+
     const tasks = (Array.isArray(p.tasks) ? p.tasks : [])
       .filter(isObject)
       .map((t) => ({
         title: text(t.title).slice(0, 150),
         frequency_days: toInt(t.frequency_days, 0, SCHEDULE_LIMITS.maxDays) ?? 0,
+        // Hari mulai di dalam fase (0 = hari pertama). Default 0 jika kosong/tidak valid.
+        start_day: toInt(t.start_day, 0, cappedDuration - 1) ?? 0,
         description: text(t.description),
       }))
       .filter((t) => t.title);
 
     const tips = (Array.isArray(p.tips) ? p.tips : []).map(text).filter(Boolean).slice(0, 3);
 
-    if (totalDays >= SCHEDULE_LIMITS.maxDays) break;
-    const cappedDuration = Math.min(duration, SCHEDULE_LIMITS.maxDays - totalDays);
     totalDays += cappedDuration;
     phases.push({ name, duration_days: cappedDuration, tasks, tips });
   }
 
   if (phases.length === 0) return fail("tidak ada fase yang valid");
   if (phases.every((p) => p.tasks.length === 0)) return fail("tidak ada tugas sama sekali");
+
+  // scheduleBuilder memotong jadwal di batas maxTasks (tugas paling akhir hilang
+  // diam-diam, misalnya tugas panen). Lebih baik minta AI mengulang.
+  const totalTasks = phases.reduce(
+    (sum, p) => sum + p.tasks.reduce((s, t) => s + countOccurrences(t, p.duration_days), 0),
+    0
+  );
+  if (totalTasks > SCHEDULE_LIMITS.maxTasks) {
+    return fail(`terlalu banyak tugas (${totalTasks} > ${SCHEDULE_LIMITS.maxTasks})`);
+  }
 
   return {
     ok: true,

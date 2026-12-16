@@ -1,7 +1,4 @@
-// Kartu ringkas satu tanaman di dashboard.
-// props.plant = baris dari GET /api/plants:
-//   { id, plant_name, plant_type, nickname, planting_location, status, start_date,
-//     total_tasks, done_tasks, evaluation_due }
+
 import { Link } from "react-router";
 import { PLANT_TYPE_LABELS, PLANT_STATUS_LABELS } from "../constants";
 import { formatDate } from "../utils/format";
@@ -18,22 +15,22 @@ export default function PlantCard({ plant }) {
   const total = Number(plant.total_tasks) || 0;
   const done = Number(plant.done_tasks) || 0;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
-  const visual = TYPE_VISUALS[plant.plant_type] ?? TYPE_VISUALS.lainnya;
+
+  const visual =
+    TYPE_VISUALS[plant.plant_type] ?? TYPE_VISUALS.lainnya;
 
   return (
     <Link to={`/plants/${plant.id}`} className="plant-card">
       <div className="plant-card-head">
         <div className="plant-card-title">
           <span
-            className="plant-icon"
-            style={{ background: visual.bg }}
-            aria-hidden="true"
+          className="plant-icon"
+          style={{ background: visual.bg }}
+          aria-hidden="true"
           >
-            {plant.photo_url ? (
-              <img src={plant.photo_url} alt={plant.nickname || plant.plant_name} />
-            ) : (
-              visual.emoji
-            )}
+          <span className="plant-icon-fallback">
+            {visual.emoji}
+          </span>
           </span>
 
           <div className="stack-sm" style={{ gap: "0.25rem", minWidth: 0 }}>
@@ -42,15 +39,21 @@ export default function PlantCard({ plant }) {
             </h3>
 
             <p className="small muted">
-              {plant.plant_name} · {PLANT_TYPE_LABELS[plant.plant_type] ?? "Tanaman"}
+              {plant.plant_name} ·{" "}
+              {PLANT_TYPE_LABELS[plant.plant_type] ?? "Tanaman"}
             </p>
 
-            <div className="plant-card-badges" style={{ marginTop: "0.15rem" }}>
+            <div
+              className="plant-card-badges"
+              style={{ marginTop: "0.15rem" }}
+            >
               {plant.evaluation_due ? (
-                <span className="badge badge-failed">Perlu evaluasi ⚠️</span>
+                <span className="badge badge-failed">
+                  Perlu evaluasi
+                </span>
               ) : plant.status === "growing" ? (
                 <span className="badge badge-growing">
-                  Sehat · {PLANT_STATUS_LABELS[plant.status]}
+                  Sedang dirawat
                 </span>
               ) : (
                 <span className={`badge badge-${plant.status}`}>
@@ -70,20 +73,32 @@ export default function PlantCard({ plant }) {
             {percent}%
           </span>
         </div>
+
         <div className="progress" aria-label={`Progres ${percent}%`}>
-          <div className="progress-bar" style={{ width: `${percent}%` }} />
+          <div
+            className="progress-bar"
+            style={{ width: `${percent}%` }}
+          />
         </div>
+
+        <p className="small muted">
+          {done} dari {total} tugas selesai
+        </p>
       </div>
 
-      {/* Metadata Bawah */}
+      {/* Informasi Tanaman */}
       <div className="plant-card-foot">
         <div
           className="row-between small muted"
           style={{ gap: "0.5rem", fontSize: "0.8rem" }}
         >
-          <span>📍 {plant.planting_location}</span>
+          <span>{plant.planting_location}</span>
+
           <span>
-            🌱 {done}/{total} tugas · {formatDate(plant.start_date, { withWeekday: false })}
+            Mulai{" "}
+            {formatDate(plant.start_date, {
+              withWeekday: false,
+            })}
           </span>
         </div>
       </div>
